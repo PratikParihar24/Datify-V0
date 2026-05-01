@@ -6,6 +6,7 @@ import { useAuth, UserProfile } from "@/contexts/AuthContext";
 import VibeBadge from "@/components/VibeBadge";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
+import Avatar from "@/components/Avatar";
 import { toast } from "sonner";
 import { ArrowLeft, Music, Gamepad2 } from "lucide-react";
 
@@ -96,7 +97,7 @@ const ProfileDetail = () => {
         <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
       </div>
       <div className="px-6 text-center animate-fade-in">
-        <img src={`https://i.pravatar.cc/150?u=${user.uid}`} alt={user.name} className="w-24 h-24 rounded-full mx-auto mb-4 object-cover shadow-md" />
+        <Avatar src={user.avatarUrl} name={user.name} className="w-24 h-24 mx-auto mb-4 shadow-md text-3xl" />
         <h1 className="text-xl font-bold">{user.name}, {getAge(user.dob)}</h1>
         <p className="text-sm text-muted-foreground mb-2">{user.city}</p>
         <VibeBadge vibe={user.vibeType} />

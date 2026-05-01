@@ -5,6 +5,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ConfirmModal from "@/components/ConfirmModal";
+import Avatar from "@/components/Avatar";
 import { Music, Gamepad2 } from "lucide-react";
 
 const Quests = () => {
@@ -26,7 +27,7 @@ const Quests = () => {
       const pending = await Promise.all(ps.docs.map(async d => {
         const data = d.data();
         const uSnap = await getDoc(doc(db, "users", data.senderId));
-        return { id: d.id, ...data, senderName: uSnap.data()?.name || "Unknown", senderUid: data.senderId };
+        return { id: d.id, ...data, senderName: uSnap.data()?.name || "Unknown", senderAvatarUrl: uSnap.data()?.avatarUrl, senderUid: data.senderId };
       }));
       setPendingQuests(pending);
 
@@ -91,7 +92,7 @@ const Quests = () => {
                 {pendingQuests.map(q => (
                   <div key={q.id} className="bg-card rounded-xl p-4 shadow-sm">
                     <div className="flex items-center gap-3 mb-3">
-                      <img src={`https://i.pravatar.cc/150?u=${q.senderUid}`} alt="" className="w-10 h-10 rounded-full" />
+                      <Avatar src={q.senderAvatarUrl} name={q.senderName} className="w-10 h-10 text-base" />
                       <div>
                         <p className="font-semibold text-sm">{q.senderName}</p>
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

@@ -5,6 +5,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ConfirmModal from "@/components/ConfirmModal";
+import Avatar from "@/components/Avatar";
 import { ArrowLeft, Send } from "lucide-react";
 
 const QuestRoom = () => {
@@ -12,6 +13,7 @@ const QuestRoom = () => {
   const { userProfile } = useAuth();
   const [quest, setQuest] = useState<any>(null);
   const [partnerName, setPartnerName] = useState("");
+  const [partnerAvatarUrl, setPartnerAvatarUrl] = useState<string | null>(null);
   const [songInput, setSongInput] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [celebration, setCelebration] = useState(false);
@@ -52,7 +54,10 @@ const QuestRoom = () => {
     if (!quest || !userProfile) return;
     const partnerId = quest.senderId === userProfile.uid ? quest.receiverId : quest.senderId;
     getDoc(doc(db, "users", partnerId)).then(snap => {
-      if (snap.exists()) setPartnerName(snap.data().name);
+      if (snap.exists()) {
+        setPartnerName(snap.data().name);
+        setPartnerAvatarUrl(snap.data().avatarUrl || null);
+      }
     });
   }, [quest, userProfile]);
 
@@ -154,6 +159,7 @@ const QuestRoom = () => {
     <div className="app-container min-h-screen bg-warm-white px-6 pt-4 pb-8">
       <div className="flex items-center gap-3 mb-6">
         <button onClick={() => navigate("/quests")} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
+        <Avatar src={partnerAvatarUrl} name={partnerName} className="w-8 h-8 text-sm" />
         <h2 className="font-semibold">{partnerName}</h2>
       </div>
 

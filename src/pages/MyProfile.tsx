@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import VibeBadge from "@/components/VibeBadge";
+import Avatar from "@/components/Avatar";
 import { useNavigate } from "react-router-dom";
 import { Settings, Edit } from "lucide-react";
 
@@ -25,8 +26,8 @@ const MyProfile = () => {
         <button onClick={() => navigate("/settings")} className="p-2 rounded-lg bg-card shadow-sm"><Settings size={18} className="text-muted-foreground" /></button>
       </div>
 
-      <div className="text-center animate-fade-in">
-        <img src={`https://i.pravatar.cc/150?u=${userProfile.uid}`} alt={userProfile.name} className="w-24 h-24 rounded-full mx-auto mb-4 object-cover shadow-md" />
+      <div className="px-6 text-center animate-fade-in mb-8">
+        <Avatar src={userProfile.avatarUrl} name={userProfile.name} className="w-24 h-24 mx-auto mb-4 shadow-md text-3xl" />
         <h1 className="text-xl font-bold">{userProfile.name}, {getAge(userProfile.dob)}</h1>
         <p className="text-sm text-muted-foreground mb-2">{userProfile.city}</p>
         <VibeBadge vibe={userProfile.vibeType} />

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { collection, query, where, getDocs, doc, getDoc, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import Avatar from "@/components/Avatar";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
 const ChatInbox = () => {
@@ -31,6 +32,7 @@ const ChatInbox = () => {
             id: d.id,
             partnerId,
             partnerName: partner?.name || "Unknown",
+            partnerAvatarUrl: partner?.avatarUrl || null,
             lastMessage: lastMsg?.text || "",
             lastMessageAt: lastMsg?.timestamp?.toDate() || data.unlockedAt?.toDate(),
           };
@@ -65,7 +67,7 @@ const ChatInbox = () => {
         <div className="space-y-2">
           {chats.map(c => (
             <button key={c.id} onClick={() => navigate(`/chat/room/${c.id}`)} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-card transition text-left">
-              <img src={`https://i.pravatar.cc/150?u=${c.partnerId}`} alt="" className="w-12 h-12 rounded-full object-cover" />
+              <Avatar src={c.partnerAvatarUrl} name={c.partnerName} className="w-12 h-12 text-lg" />
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center mb-0.5">
                   <span className="font-semibold text-sm">{c.partnerName}</span>

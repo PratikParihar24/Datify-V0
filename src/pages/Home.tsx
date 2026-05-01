@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { collection, query, where, getDocs, doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth, UserProfile } from "@/contexts/AuthContext";
+import Avatar from "@/components/Avatar";
 import VibeBadge from "@/components/VibeBadge";
 import SkeletonCard from "@/components/SkeletonCard";
 import { RefreshCw } from "lucide-react";
@@ -143,7 +144,7 @@ const Home = () => {
         <div className="space-y-3">
           {matches.map((u, i) => (
             <button key={u.uid} onClick={() => navigate(`/profile/${u.uid}`)} className="w-full bg-card rounded-xl p-4 shadow-sm flex gap-3 text-left hover:shadow-md transition border border-border">
-              <img src={`https://i.pravatar.cc/150?u=${u.uid}`} alt={u.name} className="w-14 h-14 rounded-full object-cover" />
+              <Avatar src={u.avatarUrl} name={u.name} className="w-14 h-14 min-w-[56px] text-xl" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="font-semibold text-sm truncate">{u.name}</span>

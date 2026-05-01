@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { doc, getDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, where, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import Avatar from "@/components/Avatar";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -15,6 +16,7 @@ const ChatRoom = () => {
   const [messages, setMessages] = useState<any[]>([]);
   const [partnerName, setPartnerName] = useState("");
   const [partnerId, setPartnerId] = useState("");
+  const [partnerAvatarUrl, setPartnerAvatarUrl] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [showMenu, setShowMenu] = useState(false);
@@ -36,7 +38,10 @@ const ChatRoom = () => {
         const pid = data.participants.find((p: string) => p !== userProfile.uid);
         setPartnerId(pid);
         const uSnap = await getDoc(doc(db, "users", pid));
-        if (uSnap.exists()) setPartnerName(uSnap.data().name);
+        if (uSnap.exists()) {
+          setPartnerName(uSnap.data().name);
+          setPartnerAvatarUrl(uSnap.data().avatarUrl || null);
+        }
       }
       setLoading(false);
     };
@@ -121,8 +126,8 @@ const ChatRoom = () => {
     <div className="app-container min-h-screen bg-warm-white flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card">
-        <button onClick={() => navigate("/chat")} className="p-1 text-muted-foreground"><ArrowLeft size={20} /></button>
-        <img src={`https://i.pravatar.cc/150?u=${partnerId}`} alt="" className="w-8 h-8 rounded-full" />
+        <button onClick={() => navigate("/chat")} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
+        <Avatar src={partnerAvatarUrl} name={partnerName} className="w-8 h-8 text-sm" />
         <span className="font-semibold text-sm flex-1">{partnerName}</span>
         <button onClick={() => setShowMenu(true)} className="p-1 text-muted-foreground"><MoreVertical size={20} /></button>
       </div>
