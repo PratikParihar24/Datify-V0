@@ -123,84 +123,106 @@ const Home = () => {
   };
 
   return (
-    <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-4 pb-28 page-enter">
+    <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-4 pb-32 page-enter relative">
       {/* Brand Header */}
-      <header className="flex flex-col items-center mb-10 mt-4">
-        <h1 className="text-4xl font-display gradient-text italic tracking-tighter drop-shadow-[0_0_15px_rgba(255,26,102,0.4)]">
+      <header className="flex flex-col items-center mb-12 mt-6">
+        <h1 className="text-5xl font-display gradient-text italic tracking-tighter glow-pink-text drop-shadow-[0_0_20px_rgba(255,26,102,0.5)]">
           Datify
         </h1>
-        <div className="h-1 w-8 bg-gradient-brand rounded-full mt-1 opacity-50" />
+        <div className="h-1 w-12 bg-gradient-brand rounded-full mt-2 opacity-60 animate-pulse" />
       </header>
 
-      <div className="flex justify-between items-end mb-6">
-        <div>
-          <h2 className="text-2xl font-display italic">Daily Muse</h2>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] mt-1">Curated for you</p>
+      {/* Main Feed Container */}
+      <div className="card-glass !bg-white/[0.02] !border-white/5 !p-8 shadow-[0_32px_64px_rgba(0,0,0,0.5)]">
+        <div className="flex justify-between items-end mb-10">
+          <div>
+            <h2 className="text-3xl font-display italic text-white/90">The Sanctuary</h2>
+            <p className="text-[10px] text-primary font-bold uppercase tracking-[0.3em] mt-2">Your Daily Muses</p>
+          </div>
+          <button 
+            onClick={handleRefresh} 
+            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-500 shadow-2xl active:scale-95 group"
+          >
+            <RefreshCw size={20} className="group-hover:rotate-180 transition-transform duration-700" />
+          </button>
         </div>
-        <button 
-          onClick={handleRefresh} 
-          className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-primary hover:scale-110 active:scale-95 transition-all shadow-lg glow-pink"
-        >
-          <RefreshCw size={18} />
-        </button>
-      </div>
 
-      {loading ? (
-        <div className="space-y-6">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="swipe-card h-[420px] animate-pulse bg-white/5" />
-          ))}
-        </div>
-      ) : matches.length === 0 ? (
-        <div className="card-glass text-center py-24">
-          <p className="text-muted-foreground text-sm font-medium">No muses found in your area yet.</p>
-          <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest mt-2">Try expanding your horizon</p>
-        </div>
-      ) : (
-        <div className="card-glass !p-4 bg-transparent border-none shadow-none space-y-8">
-          {matches.map((u, i) => (
-            <button 
-              key={u.uid} 
-              onClick={() => navigate(`/profile/${u.uid}`)} 
-              className="swipe-card w-full h-[480px] group flex flex-col justify-end text-left shadow-2xl overflow-hidden"
-            >
-              {/* Immersive Photo Background */}
+        {loading ? (
+          <div className="space-y-8">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="swipe-card h-[520px] animate-pulse bg-white/5" />
+            ))}
+          </div>
+        ) : matches.length === 0 ? (
+          <div className="text-center py-32 opacity-60">
+            <p className="text-sm font-medium italic">No muses found in your sanctuary yet.</p>
+            <p className="text-[9px] uppercase tracking-[0.3em] mt-3">Try expanding your horizon</p>
+          </div>
+        ) : (
+          <div className="space-y-12">
+            {matches.map((u, i) => (
               <div 
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                style={{ backgroundImage: `url(${u.avatarUrl || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=600&auto=format&fit=crop"})` }}
+                key={u.uid} 
+                className="swipe-card w-full h-[580px] group flex flex-col justify-end text-left shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden relative cursor-pointer"
+                onClick={() => navigate(`/profile/${u.uid}`)}
               >
-                <div className="absolute inset-0 gradient-card" />
-              </div>
-
-              {/* Card Content Overlay */}
-              <div className="relative p-8 w-full">
-                <div className="flex justify-between items-end mb-4">
-                  <div>
-                    <h3 className="text-3xl font-display italic text-white drop-shadow-md">
-                      {u.name}, <span className="font-body not-italic text-2xl opacity-80">{getAge(u.dob)}</span>
-                    </h3>
-                    <p className="text-xs text-white/60 font-medium tracking-wide flex items-center gap-2 mt-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary" /> {u.city}
-                    </p>
-                  </div>
-                  <div className="tag-pill !bg-primary !text-white !border-none !px-3 !py-1.5 shadow-xl">
-                    {u.matchPercentage}%
-                  </div>
+                {/* Immersive Photo Background */}
+                <div 
+                  className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-110"
+                  style={{ backgroundImage: `url(${u.avatarUrl || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=600&auto=format&fit=crop"})` }}
+                >
+                  <div className="absolute inset-0 gradient-card opacity-90" />
                 </div>
 
-                <div className="flex gap-2 flex-wrap mt-4">
-                  <VibeBadge vibe={u.vibeType} className="!bg-white/10 !backdrop-blur-md !border-white/20 !text-white !text-[9px]" />
-                  {sharedInterests(u).slice(0, 3).map(si => (
-                    <span key={si} className="tag-pill">
-                      {si}
-                    </span>
-                  ))}
+                {/* Card Content Overlay */}
+                <div className="relative p-10 w-full z-10 transition-transform duration-500 group-hover:-translate-y-2">
+                  <div className="flex justify-between items-end mb-6">
+                    <div>
+                      <h3 className="text-4xl font-display italic text-white drop-shadow-2xl">
+                        {u.name}, <span className="font-body not-italic text-3xl opacity-80">{getAge(u.dob)}</span>
+                      </h3>
+                      <p className="text-xs text-white/60 font-medium tracking-widest flex items-center gap-2 mt-2 uppercase">
+                        <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> {u.city}
+                      </p>
+                    </div>
+                    <div className="tag-pill !bg-primary !text-white !border-none !px-4 !py-2 shadow-[0_10px_20px_rgba(255,26,102,0.3)] text-xs">
+                      {u.matchPercentage}%
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3 flex-wrap mb-8">
+                    <VibeBadge vibe={u.vibeType} className="!bg-white/10 !backdrop-blur-xl !border-white/20 !text-white !text-[10px] !px-4 !py-1.5" />
+                    {sharedInterests(u).slice(0, 3).map(si => (
+                      <span key={si} className="tag-pill text-[10px]">
+                        {si}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Card Actions */}
+                  <div className="flex gap-4 items-center">
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); navigate(`/profile/${u.uid}`); }}
+                      className="btn-primary flex-1 !py-4 shadow-xl"
+                    >
+                      Connect
+                    </button>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); }}
+                      className="btn-ghost"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
                 </div>
+                
+                {/* Subtle Hover Glow */}
+                <div className="absolute inset-0 border-2 border-primary/0 group-hover:border-primary/20 transition-all duration-500 rounded-[2rem]" />
               </div>
-            </button>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
