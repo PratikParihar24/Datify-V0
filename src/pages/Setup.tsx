@@ -70,8 +70,8 @@ const Setup = () => {
         dob: dob,
         city: city.trim().toLowerCase(),
         interests: interests,
-        setupComplete: true,
-        vibeComplete: true,
+        setupComplete: false,
+        vibeComplete: false,
       }, { merge: true });
       navigate("/setup/vibe-test");
     } catch (e: any) {
@@ -80,97 +80,113 @@ const Setup = () => {
   };
 
   return (
-    <div className="app-container min-h-screen bg-warm-white px-6 pt-8 pb-8">
-      <div className="mb-6">
-        <p className="text-xs text-muted-foreground font-medium mb-1">Step 1 of 3</p>
-        <div className="w-full h-1.5 bg-muted rounded-full"><div className="w-1/3 h-full bg-primary rounded-full" /></div>
+    <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-8 pb-12 page-enter">
+      <div className="mb-10 text-center">
+        <h1 className="text-3xl font-display italic gradient-text mb-2">Create Your Muse</h1>
+        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em]">Personal Details • Step 1/3</p>
+        <div className="flex gap-1 justify-center mt-4">
+          <div className="h-1 w-8 bg-primary rounded-full shadow-[0_0_10px_rgba(255,26,102,0.4)]" />
+          <div className="h-1 w-8 bg-white/10 rounded-full" />
+          <div className="h-1 w-8 bg-white/10 rounded-full" />
+        </div>
       </div>
-      <h2 className="text-2xl font-bold mb-6">Tell us about you</h2>
 
-      <div className="space-y-6">
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-2 block">I am</label>
-          <div className="flex flex-wrap gap-2">
-            {["Male", "Female", "Non-binary"].map(g => (
-              <button key={g} onClick={() => setGender(g)} className={`px-4 py-2 rounded-full text-xs font-medium transition ${gender === g ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground border border-border"}`}>
-                {g}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-3 block">Choose your avatar</label>
-          {avatarUrl && avatarUrl.includes("firebasestorage") && (
-            <div className="flex justify-center mb-4">
-              <img src={avatarUrl} alt="Custom Avatar" className="w-20 h-20 rounded-full object-cover border-2 border-primary shadow-[0_0_15px_rgba(232,130,106,0.3)]" />
+      <div className="card-glass space-y-8 !bg-white/5 !border-white/5 shadow-2xl">
+        <div className="space-y-6">
+          <div>
+            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 block">I am</label>
+            <div className="flex flex-wrap gap-2">
+              {["Male", "Female", "Non-binary"].map(g => (
+                <button 
+                  key={g} 
+                  onClick={() => setGender(g)} 
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all duration-300 ${gender === g ? "bg-primary text-white shadow-lg shadow-primary/20 scale-105" : "bg-white/5 text-muted-foreground border border-white/10 hover:bg-white/10"}`}
+                >
+                  {g}
+                </button>
+              ))}
             </div>
-          )}
-          <div className="grid grid-cols-3 gap-3 mb-3">
-            {presets.map(url => (
-              <button 
-                key={url} 
-                onClick={() => setAvatarUrl(url)}
-                className={`flex justify-center items-center rounded-xl p-2 transition ${avatarUrl === url ? "border-2 border-primary shadow-[0_0_15px_rgba(232,130,106,0.3)]" : "border-2 border-transparent opacity-60 hover:opacity-100"}`}
-              >
-                <img src={url} alt="preset" className="w-[72px] h-[72px] rounded-full object-cover bg-card" />
-              </button>
-            ))}
           </div>
-        </div>
 
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Full Name</label>
-          <input value={name} onChange={e => setName(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Date of Birth</label>
-          <input type="date" value={dob} onChange={e => setDob(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
-          {dob && isUnder18() && <p className="text-destructive text-xs mt-1">You must be at least 18.</p>}
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">City</label>
-          <input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. New York" className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-2 block">Looking for</label>
-          <div className="flex flex-wrap gap-2">
-            {["Friendship", "Dating", "Both"].map(l => (
-              <button key={l} onClick={() => setLookingFor(l)} className={`px-4 py-2 rounded-full text-xs font-medium transition ${lookingFor === l ? "bg-primary text-primary-foreground border border-primary" : "bg-card text-muted-foreground border border-border"}`}>
-                {l}
-              </button>
-            ))}
+          <div className="text-center py-4">
+            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-6 block text-left">Choose your avatar</label>
+            <div className="relative inline-block mb-8">
+              <div className="absolute inset-0 bg-gradient-brand rounded-full blur-xl opacity-20 animate-pulse" />
+              <img src={avatarUrl} alt="Avatar" className="relative w-32 h-32 rounded-full object-cover border-4 border-white/10 shadow-2xl bg-card" />
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              {presets.map(url => (
+                <button 
+                  key={url} 
+                  onClick={() => setAvatarUrl(url)}
+                  className={`relative flex justify-center items-center rounded-2xl p-1 transition-all duration-300 group ${avatarUrl === url ? "scale-110" : "opacity-40 hover:opacity-100"}`}
+                >
+                  {avatarUrl === url && <div className="absolute inset-0 bg-gradient-brand rounded-2xl blur-md opacity-30" />}
+                  <img src={url} alt="preset" className="relative w-full aspect-square rounded-xl object-cover bg-white/5 border border-white/10" />
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 flex justify-between">
-            <span>Bio (Optional)</span>
-            <span>{bio.length}/150</span>
-          </label>
-          <textarea 
-            value={bio} 
-            onChange={e => setBio(e.target.value.slice(0, 150))} 
-            placeholder="Tell others a little about yourself..." 
-            className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm h-24 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30" 
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Interests</label>
-          <div className="flex flex-wrap gap-2">
-            {ALL_INTERESTS.map(i => (
-              <button key={i} onClick={() => toggleInterest(i)} className={`px-4 py-2 rounded-full text-xs font-medium transition ${interests.includes(i) ? "bg-primary text-primary-foreground border border-primary" : "bg-muted text-muted-foreground border border-border"}`}>
-                {i}
-              </button>
-            ))}
+
+          <div className="space-y-4">
+            <div>
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Full Name</label>
+              <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Julianne Moore" className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Date of Birth</label>
+              <input type="date" value={dob} onChange={e => setDob(e.target.value)} className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" />
+              {dob && isUnder18() && <p className="text-destructive text-[10px] font-bold mt-2 uppercase tracking-wider">You must be at least 18.</p>}
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 block">City</label>
+              <input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. New York" className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 block">Looking for</label>
+              <div className="flex flex-wrap gap-2">
+                {["Friendship", "Dating", "Both"].map(l => (
+                  <button key={l} onClick={() => setLookingFor(l)} className={`px-5 py-2 rounded-full text-xs font-bold transition-all duration-300 ${lookingFor === l ? "bg-primary text-white shadow-lg shadow-primary/20 scale-105" : "bg-white/5 text-muted-foreground border border-white/10 hover:bg-white/10"}`}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 flex justify-between">
+                <span>Bio</span>
+                <span className="opacity-50">{bio.length}/150</span>
+              </label>
+              <textarea 
+                value={bio} 
+                onChange={e => setBio(e.target.value.slice(0, 150))} 
+                placeholder="Share your story..." 
+                className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm h-32 resize-none font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" 
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 block">Interests</label>
+              <div className="flex flex-wrap gap-2">
+                {ALL_INTERESTS.map(i => (
+                  <button 
+                    key={i} 
+                    onClick={() => toggleInterest(i)} 
+                    className={`px-4 py-2 rounded-full text-[10px] font-bold transition-all duration-300 border ${interests.includes(i) ? "bg-white/20 text-white border-white/40 scale-105" : "bg-white/5 text-muted-foreground border-white/5 hover:bg-white/10"}`}
+                  >
+                    {i}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
+
+          {error && <p className="text-destructive text-xs font-bold text-center uppercase tracking-wider">{error}</p>}
+
+          <button onClick={handleSubmit} disabled={!valid || loading} className="btn-primary w-full flex items-center justify-center gap-2 mt-8 shadow-2xl">
+            {loading && <Loader2 size={18} className="animate-spin" />}
+            Continue
+          </button>
         </div>
-
-        {error && <p className="text-destructive text-xs text-center">{error}</p>}
-
-        <button onClick={handleSubmit} disabled={!valid || loading} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2 mt-4">
-          {loading && <Loader2 size={16} className="animate-spin" />}
-          Continue
-        </button>
       </div>
     </div>
   );
