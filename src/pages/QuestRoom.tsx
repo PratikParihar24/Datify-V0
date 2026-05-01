@@ -202,8 +202,8 @@ const QuestRoom = () => {
               <div key={i} className={`confetti-piece ${p.bg} rounded-sm`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
             ))}
             <div className="text-center animate-fade-in z-10 w-full max-w-sm">
-              <h1 className="text-3xl font-black mb-2 text-primary tracking-tighter italic uppercase">🎉 Quest Complete!</h1>
-              <p className="text-muted-foreground text-sm mb-8 font-medium">You've unlocked the chat!</p>
+              <h1 className="text-3xl font-black mb-2 text-primary tracking-tighter italic uppercase">🎉 {quest?.isReplay ? "Quest Completed!" : "Quest Complete!"}</h1>
+              <p className="text-muted-foreground text-sm mb-8 font-medium">{quest?.isReplay ? "You've finished the challenge!" : "You've unlocked the chat!"}</p>
               
               {quest?.type === "music" && (
                 <div className="space-y-4 mb-8">
@@ -235,9 +235,9 @@ const QuestRoom = () => {
                 </div>
               )}
 
-              <p className="text-primary font-black text-xl mb-6 animate-bounce tracking-tight italic">💬 CHAT UNLOCKED!</p>
+              {!quest?.isReplay && <p className="text-primary font-black text-xl mb-6 animate-bounce tracking-tight italic">💬 CHAT UNLOCKED!</p>}
               <button onClick={() => (chatId || quest?.chatId) && navigate(`/chat/room/${chatId || quest?.chatId}`)} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm shadow-lg shadow-primary/20 flex items-center justify-center gap-2 uppercase tracking-wider">
-                Go to Chat <ChevronRight size={18} />
+                {quest?.isReplay ? "Back to Chat" : "Go to Chat"} <ChevronRight size={18} />
               </button>
             </div>
           </div>

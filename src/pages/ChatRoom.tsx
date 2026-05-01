@@ -119,7 +119,8 @@ const ChatRoom = () => {
           expiresAt: Timestamp.fromDate(new Date(Date.now() + 48 * 60 * 60 * 1000)),
           createdAt: serverTimestamp(),
           currentRound: type === "game" ? 1 : null,
-          gameAnswers: type === "game" ? {} : null
+          gameAnswers: type === "game" ? {} : null,
+          isReplay: true
         });
         toast("Quest started with " + partnerName);
         navigate(`/quests/active/${docRef.id}`);
