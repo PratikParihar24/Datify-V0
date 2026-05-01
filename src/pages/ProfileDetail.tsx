@@ -8,7 +8,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
 import Avatar from "@/components/Avatar";
 import { toast } from "sonner";
-import { ArrowLeft, Music, Gamepad2 } from "lucide-react";
+import { ArrowLeft, Music, Gamepad2, Sparkles, Search, Calendar, MapPin, Trophy } from "lucide-react";
 
 const ProfileDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -16,6 +16,7 @@ const ProfileDetail = () => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [questStatus, setQuestStatus] = useState<{ status: string; questId?: string; chatId?: string; isSender?: boolean; chatUnlocked?: boolean } | null>(null);
+  const [questsCompleted, setQuestsCompleted] = useState(0);
   const [showPanel, setShowPanel] = useState(false);
   const [sendingQuest, setSendingQuest] = useState(false);
   const navigate = useNavigate();
@@ -37,6 +38,17 @@ const ProfileDetail = () => {
       setLoading(false);
     };
     fetch();
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    const fetchQuestsCompleted = async () => {
+      const q1 = query(collection(db, "quests"), where("senderId", "==", id), where("status", "==", "completed"));
+      const q2 = query(collection(db, "quests"), where("receiverId", "==", id), where("status", "==", "completed"));
+      const [s1, s2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+      setQuestsCompleted(s1.docs.length + s2.docs.length);
+    };
+    fetchQuestsCompleted();
   }, [id]);
 
   useEffect(() => {
@@ -96,19 +108,16 @@ const ProfileDetail = () => {
       <div className="px-4 pt-4">
         <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
       </div>
-      <div className="px-6 text-center animate-fade-in">
-        <Avatar src={user.avatarUrl} name={user.name} className="w-24 h-24 mx-auto mb-4 shadow-md text-3xl" />
-        <h1 className="text-xl font-bold">{user.name}, {getAge(user.dob)}</h1>
-        <p className="text-sm text-muted-foreground mb-2">{user.city}</p>
-        <VibeBadge vibe={user.vibeType} />
-        {user.bio && <p className="text-sm text-muted-foreground mt-4">{user.bio}</p>}
-        <div className="flex flex-wrap justify-center gap-2 mt-4">
-          {user.interests.map(i => (
-            <span key={i} className="px-3 py-1 rounded-full bg-muted text-xs font-medium text-muted-foreground">{i}</span>
-          ))}
+      
+      <div className="px-6 animate-fade-in">
+        {/* Header */}
+        <div className="text-center mb-6">
+          <Avatar src={user.avatarUrl} name={user.name} className="w-24 h-24 mx-auto mb-4 shadow-md text-3xl" />
+          <h1 className="text-2xl font-bold">{user.name}</h1>
         </div>
 
-        <div className="mt-8">
+        {/* Action Button */}
+        <div className="mb-8">
           {!questStatus && (
             <button onClick={() => setShowPanel(true)} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm animate-pulse-glow">
               Initiate Quest
@@ -135,6 +144,80 @@ const ProfileDetail = () => {
             </button>
           )}
         </div>
+
+        {/* Interests */}
+        <div className="mb-8">
+          <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Interests</h3>
+          <div className="flex flex-wrap gap-2">
+            {user.interests.map(i => (
+              <span key={i} className="px-3 py-1 rounded-full bg-card border border-border text-xs font-medium">{i}</span>
+            ))}
+          </div>
+        </div>
+
+        {/* About */}
+        {user.bio && (
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">About</h3>
+            <div className="bg-card rounded-xl p-4 border border-border shadow-sm">
+              <p className="text-sm leading-relaxed">{user.bio}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Personality */}
+        <div className="mb-8">
+          <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Personality & Details</h3>
+          <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+            <div className="flex items-center gap-3 p-4 border-b border-border">
+              <Sparkles size={18} className="text-primary" />
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground">Vibe Type</p>
+                <div className="mt-1"><VibeBadge vibe={user.vibeType} /></div>
+              </div>
+            </div>
+            {user.lookingFor && (
+              <div className="flex items-center gap-3 p-4 border-b border-border">
+                <Search size={18} className="text-primary" />
+                <div className="flex-1">
+                  <p className="text-xs text-muted-foreground">Looking for</p>
+                  <p className="text-sm font-medium">{user.lookingFor}</p>
+                </div>
+              </div>
+            )}
+            <div className="flex items-center gap-3 p-4 border-b border-border">
+              <Calendar size={18} className="text-primary" />
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground">Age</p>
+                <p className="text-sm font-medium">{getAge(user.dob)}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 p-4">
+              <MapPin size={18} className="text-primary" />
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground">City</p>
+                <p className="text-sm font-medium">{user.city}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quest History */}
+        {questsCompleted > 0 && (
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Quest History</h3>
+            <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Trophy size={20} className="text-primary" />
+              </div>
+              <div>
+                <p className="font-bold text-lg">{questsCompleted}</p>
+                <p className="text-xs text-muted-foreground">Quests completed</p>
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
 
       <SlideUpPanel open={showPanel} onClose={() => setShowPanel(false)}>

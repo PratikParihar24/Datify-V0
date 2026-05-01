@@ -14,6 +14,7 @@ export interface UserProfile {
   setupComplete: boolean;
   blockedUsers: string[];
   bio?: string;
+  lookingFor?: string;
   avatarUrl?: string;
   gender?: string;
   notifications?: boolean;

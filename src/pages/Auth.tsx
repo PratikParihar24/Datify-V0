@@ -49,6 +49,11 @@ const Auth = () => {
         setupComplete: false,
         blockedUsers: [],
         bio: "",
+        lookingFor: "",
+        gender: "",
+        avatarUrl: "",
+        dailyMatches: [],
+        dailyMatchesDate: null,
         createdAt: serverTimestamp(),
       });
       navigate("/setup", { replace: true });

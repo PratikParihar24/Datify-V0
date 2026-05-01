@@ -24,6 +24,8 @@ const Setup = () => {
   const [name, setName] = useState(userProfile?.name || "");
   const [dob, setDob] = useState(userProfile?.dob || "");
   const [city, setCity] = useState(userProfile?.city || "");
+  const [lookingFor, setLookingFor] = useState(userProfile?.lookingFor || "");
+  const [bio, setBio] = useState(userProfile?.bio || "");
   const [interests, setInterests] = useState<string[]>(userProfile?.interests || []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,7 +54,7 @@ const Setup = () => {
     return age < 18;
   };
 
-  const valid = gender && avatarUrl && name.trim() && dob && !isUnder18() && city.trim() && interests.length > 0;
+  const valid = gender && avatarUrl && lookingFor && name.trim() && dob && !isUnder18() && city.trim() && interests.length > 0;
 
   const handleSubmit = async () => {
     if (!valid || !firebaseUser) return;
@@ -61,6 +63,8 @@ const Setup = () => {
     try {
       await updateDoc(doc(db, "users", firebaseUser.uid), {
         gender,
+        lookingFor,
+        bio: bio.trim(),
         avatarUrl,
         name: name.trim(),
         dob: dob,
@@ -125,6 +129,28 @@ const Setup = () => {
         <div>
           <label className="text-xs font-medium text-muted-foreground mb-1 block">City</label>
           <input value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. New York" className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-2 block">Looking for</label>
+          <div className="flex flex-wrap gap-2">
+            {["Friendship", "Dating", "Both"].map(l => (
+              <button key={l} onClick={() => setLookingFor(l)} className={`px-4 py-2 rounded-full text-xs font-medium transition ${lookingFor === l ? "bg-primary text-primary-foreground border border-primary" : "bg-card text-muted-foreground border border-border"}`}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-1 flex justify-between">
+            <span>Bio (Optional)</span>
+            <span>{bio.length}/150</span>
+          </label>
+          <textarea 
+            value={bio} 
+            onChange={e => setBio(e.target.value.slice(0, 150))} 
+            placeholder="Tell others a little about yourself..." 
+            className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm h-24 resize-none focus:outline-none focus:ring-2 focus:ring-primary/30" 
+          />
         </div>
         <div>
           <label className="text-xs font-medium text-muted-foreground mb-1 block">Interests</label>
