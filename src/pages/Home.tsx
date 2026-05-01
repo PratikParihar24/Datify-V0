@@ -122,6 +122,19 @@ const Home = () => {
     fetchMatches(true);
   };
 
+  const handleDismiss = (uid: string) => {
+    setMatches(prev => prev.filter(m => m.uid !== uid));
+    toast.info("Muse dismissed. New ones coming tomorrow!");
+  };
+
+  const handleConnect = (uid: string) => {
+    if (!uid) {
+      toast.error("Profile unavailable at the moment.");
+      return;
+    }
+    navigate(`/profile/${uid}`);
+  };
+
   return (
     <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-4 pb-32 page-enter relative">
       {/* Brand Header */}
@@ -164,7 +177,7 @@ const Home = () => {
               <div 
                 key={u.uid} 
                 className="swipe-card w-full h-[580px] group flex flex-col justify-end text-left shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden relative cursor-pointer"
-                onClick={() => navigate(`/profile/${u.uid}`)}
+                onClick={() => handleConnect(u.uid)}
               >
                 {/* Immersive Photo Background */}
                 <div 
@@ -202,13 +215,13 @@ const Home = () => {
                   {/* Card Actions */}
                   <div className="flex gap-4 items-center">
                     <button 
-                      onClick={(e) => { e.stopPropagation(); navigate(`/profile/${u.uid}`); }}
+                      onClick={(e) => { e.stopPropagation(); handleConnect(u.uid); }}
                       className="btn-primary flex-1 !py-4 shadow-xl"
                     >
                       Connect
                     </button>
                     <button 
-                      onClick={(e) => { e.stopPropagation(); }}
+                      onClick={(e) => { e.stopPropagation(); handleDismiss(u.uid); }}
                       className="btn-ghost"
                     >
                       Dismiss

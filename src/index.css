@@ -75,6 +75,19 @@
     box-shadow: 0 12px 40px rgba(255, 26, 102, 0.1);
   }
 
+  .quest-selection-card {
+    @apply backdrop-blur-2xl rounded-3xl p-8 transition-all duration-300;
+    background: rgba(255, 26, 102, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+  }
+
+  .quest-selection-card:hover {
+    background: rgba(255, 26, 102, 0.1);
+    border-color: rgba(255, 26, 102, 0.4);
+    @apply scale-[1.02];
+  }
+
   .gradient-text {
     @apply bg-clip-text text-transparent;
     background-image: linear-gradient(135deg, #ff1a66 0%, #f97316 100%);

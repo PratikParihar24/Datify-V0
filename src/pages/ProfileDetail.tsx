@@ -114,141 +114,185 @@ const ProfileDetail = () => {
     }
   };
 
-  if (loading) return <div className="app-container min-h-screen bg-warm-white"><LoadingSpinner /></div>;
-  if (!user) return <div className="app-container min-h-screen bg-warm-white flex items-center justify-center text-muted-foreground">User not found</div>;
+  if (loading) return <div className="app-container min-h-screen bg-[#0d0008]"><LoadingSpinner /></div>;
+  if (!user) return <div className="app-container min-h-screen bg-[#0d0008] flex items-center justify-center text-muted-foreground font-display italic">Muse not found</div>;
 
   return (
-    <div className="app-container min-h-screen bg-warm-white pb-24">
-      <div className="px-4 pt-4">
-        <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
+    <div className="app-container min-h-screen bg-[#0d0008] pb-32 page-enter">
+      <div className="px-6 pt-6 flex justify-between items-center">
+        <button 
+          onClick={() => navigate(-1)} 
+          className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all"
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <div className="text-[10px] text-muted-foreground uppercase tracking-[0.3em] font-bold">Profile Muse</div>
+        <div className="w-10" /> {/* Spacer */}
       </div>
       
-      <div className="px-6 animate-fade-in">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <Avatar src={user.avatarUrl} name={user.name} className="w-24 h-24 mx-auto mb-4 shadow-md text-3xl" />
-          <h1 className="text-2xl font-bold">{user.name}</h1>
+      <div className="px-8 mt-8 animate-fade-in">
+        {/* Profile Hero */}
+        <div className="text-center mb-10">
+          <div className="relative inline-block mb-6">
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-2xl animate-pulse" />
+            <Avatar src={user.avatarUrl} name={user.name} className="relative w-32 h-32 mx-auto border-4 border-white/10 shadow-2xl text-4xl" />
+          </div>
+          <h1 className="text-4xl font-display italic text-white drop-shadow-lg mb-2">
+            {user.name}, <span className="font-body not-italic text-3xl opacity-60">{getAge(user.dob)}</span>
+          </h1>
+          <p className="text-xs text-primary font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+             <MapPin size={12} /> {user.city}
+          </p>
         </div>
 
-        {/* Action Button */}
-        <div className="mb-8">
+        {/* Dynamic Action Area */}
+        <div className="mb-12">
           {!questStatus && (
-            <button onClick={() => setShowPanel(true)} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm animate-pulse-glow">
-              Initiate Quest
+            <button 
+              onClick={() => setShowPanel(true)} 
+              className="btn-primary w-full shadow-2xl animate-pulse-heart flex items-center justify-center gap-2 py-4"
+            >
+              <Sparkles size={18} /> Initiate Quest
             </button>
           )}
           {questStatus?.status === "pending" && questStatus.isSender && (
-            <button disabled className="w-full py-3 rounded-xl bg-muted text-muted-foreground font-semibold text-sm">
-              Quest Sent — Awaiting Response
-            </button>
+            <div className="card-glass !bg-white/5 !border-white/10 text-center py-4">
+              <p className="text-xs text-white/60 font-bold uppercase tracking-widest">Quest Sent</p>
+              <p className="text-[10px] text-muted-foreground mt-1 uppercase tracking-widest">Awaiting response</p>
+            </div>
           )}
           {questStatus?.status === "pending" && !questStatus.isSender && (
-            <button onClick={() => navigate("/quests")} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm">
+            <button 
+              onClick={() => navigate("/quests")} 
+              className="btn-primary w-full shadow-2xl py-4"
+            >
               Respond to Quest
             </button>
           )}
           {questStatus?.status === "active" && (
-            <button onClick={() => navigate(`/quests/active/${questStatus.questId}`)} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm">
-              Quest Active
+            <button 
+              onClick={() => navigate(`/quests/active/${questStatus.questId}`)} 
+              className="btn-primary w-full shadow-2xl py-4"
+            >
+              Continue Quest
             </button>
           )}
           {questStatus?.status === "completed" && questStatus.chatUnlocked && questStatus.chatId && (
-            <button onClick={() => navigate(`/chat/room/${questStatus.chatId}`)} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm">
-              Open Chat
+            <button 
+              onClick={() => navigate(`/chat/room/${questStatus.chatId}`)} 
+              className="btn-primary w-full shadow-2xl py-4"
+            >
+              Open Sanctuary Chat
             </button>
           )}
         </div>
 
-        {/* Interests */}
-        <div className="mb-8">
-          <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Interests</h3>
-          <div className="flex flex-wrap gap-2">
-            {user.interests.map(i => (
-              <span key={i} className="px-3 py-1 rounded-full bg-card border border-border text-xs font-medium">{i}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* About */}
-        {user.bio && (
-          <div className="mb-8">
-            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">About</h3>
-            <div className="bg-card rounded-xl p-4 border border-border shadow-sm">
-              <p className="text-sm leading-relaxed">{user.bio}</p>
+        {/* Details Grid */}
+        <div className="space-y-8">
+          {/* Interests Section */}
+          <section>
+            <h3 className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-4">Aura & Interests</h3>
+            <div className="flex flex-wrap gap-2">
+              <VibeBadge vibe={user.vibeType} className="!bg-primary/20 !border-primary/30 !text-white !text-[11px] !px-4 !py-1.5" />
+              {user.interests.map(i => (
+                <span key={i} className="tag-pill !px-4 !py-1.5 text-[11px] !bg-white/5 !text-white/80">
+                  {i}
+                </span>
+              ))}
             </div>
-          </div>
-        )}
+          </section>
 
-        {/* Personality */}
-        <div className="mb-8">
-          <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Personality & Details</h3>
-          <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-            <div className="flex items-center gap-3 p-4 border-b border-border">
-              <Sparkles size={18} className="text-primary" />
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground">Vibe Type</p>
-                <div className="mt-1"><VibeBadge vibe={user.vibeType} /></div>
+          {/* About Section */}
+          {user.bio && (
+            <section>
+              <h3 className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-4">Her Story</h3>
+              <div className="card-glass !bg-white/[0.03] !border-white/5 !p-6 leading-relaxed italic text-white/80 text-sm">
+                "{user.bio}"
               </div>
-            </div>
-            {user.lookingFor && (
-              <div className="flex items-center gap-3 p-4 border-b border-border">
-                <Search size={18} className="text-primary" />
-                <div className="flex-1">
-                  <p className="text-xs text-muted-foreground">Looking for</p>
-                  <p className="text-sm font-medium">{user.lookingFor}</p>
+            </section>
+          )}
+
+          {/* Details Section */}
+          <section>
+            <h3 className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-4">The Muse Profile</h3>
+            <div className="card-glass !bg-white/[0.02] !border-white/5 !p-0 overflow-hidden divide-y divide-white/5">
+              {user.lookingFor && (
+                <div className="flex items-center gap-4 p-5 hover:bg-white/[0.02] transition-colors">
+                  <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-primary shadow-inner"><Search size={18} /></div>
+                  <div>
+                    <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Seeking</p>
+                    <p className="text-sm font-medium text-white">{user.lookingFor}</p>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center gap-4 p-5 hover:bg-white/[0.02] transition-colors">
+                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-primary shadow-inner"><Calendar size={18} /></div>
+                <div>
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Sun & Stars</p>
+                  <p className="text-sm font-medium text-white">{getAge(user.dob)} cycles</p>
                 </div>
               </div>
-            )}
-            <div className="flex items-center gap-3 p-4 border-b border-border">
-              <Calendar size={18} className="text-primary" />
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground">Age</p>
-                <p className="text-sm font-medium">{getAge(user.dob)}</p>
+              <div className="flex items-center gap-4 p-5 hover:bg-white/[0.02] transition-colors">
+                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-primary shadow-inner"><MapPin size={18} /></div>
+                <div>
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-bold">Resides</p>
+                  <p className="text-sm font-medium text-white capitalize">{user.city}</p>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4">
-              <MapPin size={18} className="text-primary" />
-              <div className="flex-1">
-                <p className="text-xs text-muted-foreground">City</p>
-                <p className="text-sm font-medium">{user.city}</p>
+          </section>
+
+          {/* Achievements */}
+          {questsCompleted > 0 && (
+            <section className="pb-10">
+              <h3 className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-4">Sanctuary Milestones</h3>
+              <div className="card-glass !bg-gradient-dark !border-primary/20 p-6 flex items-center gap-5 group hover:border-primary/40">
+                <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center shadow-[0_0_20px_rgba(255,26,102,0.2)] group-hover:scale-110 transition-transform">
+                  <Trophy size={28} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-3xl font-display italic text-white drop-shadow-md">{questsCompleted}</p>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Shared Quests Overcome</p>
+                </div>
               </div>
-            </div>
-          </div>
+            </section>
+          )}
         </div>
-
-        {/* Quest History */}
-        {questsCompleted > 0 && (
-          <div className="mb-8">
-            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Quest History</h3>
-            <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                <Trophy size={20} className="text-primary" />
-              </div>
-              <div>
-                <p className="font-bold text-lg">{questsCompleted}</p>
-                <p className="text-xs text-muted-foreground">Quests completed</p>
-              </div>
-            </div>
-          </div>
-        )}
-
       </div>
 
+      {/* Quest Selection Modal */}
       <SlideUpPanel open={showPanel} onClose={() => setShowPanel(false)}>
-        <h3 className="text-lg font-bold mb-4">Choose a Quest</h3>
-        <div className="space-y-3">
-          <button onClick={() => sendQuest("music")} disabled={sendingQuest} className="w-full flex items-center gap-3 p-4 rounded-xl border-2 border-border bg-card hover:border-primary transition">
-            <Music size={24} className="text-primary" />
+        <div className="text-center mb-8">
+          <h3 className="text-2xl font-display italic text-white mb-2">Initiate Quest</h3>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-bold">Choose your shared experience</p>
+        </div>
+        
+        <div className="grid grid-cols-1 gap-4">
+          <button 
+            onClick={() => sendQuest("music")} 
+            disabled={sendingQuest} 
+            className="quest-selection-card group flex items-center gap-6"
+          >
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
+              <Music size={28} />
+            </div>
             <div className="text-left">
-              <p className="font-semibold text-sm">Music Share</p>
-              <p className="text-xs text-muted-foreground">Share a song that describes your mood</p>
+              <p className="text-lg font-display italic text-white mb-1">Music Share</p>
+              <p className="text-xs text-white/50 font-medium">Harmonize your moods together</p>
             </div>
           </button>
-          <button onClick={() => sendQuest("game")} disabled={sendingQuest} className="w-full flex items-center gap-3 p-4 rounded-xl border-2 border-border bg-card hover:border-primary transition">
-            <Gamepad2 size={24} className="text-primary" />
+
+          <button 
+            onClick={() => sendQuest("game")} 
+            disabled={sendingQuest} 
+            className="quest-selection-card group flex items-center gap-6"
+          >
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
+              <Gamepad2 size={28} />
+            </div>
             <div className="text-left">
-              <p className="font-semibold text-sm">Mini Game</p>
-              <p className="text-xs text-muted-foreground">Play a quick game together</p>
+              <p className="text-lg font-display italic text-white mb-1">Mini Game</p>
+              <p className="text-xs text-white/50 font-medium">Challenge your shared spirit</p>
             </div>
           </button>
         </div>
