@@ -10,6 +10,7 @@ export interface UserProfile {
   city: string;
   interests: string[];
   vibeType: string;
+  vibeAnswers?: number[];
   vibeComplete: boolean;
   setupComplete: boolean;
   blockedUsers: string[];
