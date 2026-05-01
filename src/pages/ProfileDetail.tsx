@@ -9,6 +9,7 @@ import SlideUpPanel from "@/components/SlideUpPanel";
 import Avatar from "@/components/Avatar";
 import { toast } from "sonner";
 import { ArrowLeft, Music, Gamepad2, Sparkles, Search, Calendar, MapPin, Trophy } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const ProfileDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -260,43 +261,72 @@ const ProfileDetail = () => {
         </div>
       </div>
 
-      {/* Quest Selection Modal */}
-      <SlideUpPanel open={showPanel} onClose={() => setShowPanel(false)}>
-        <div className="text-center mb-8">
-          <h3 className="text-2xl font-display italic text-white mb-2">Initiate Quest</h3>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-bold">Choose your shared experience</p>
-        </div>
-        
-        <div className="grid grid-cols-1 gap-4">
-          <button 
-            onClick={() => sendQuest("music")} 
-            disabled={sendingQuest} 
-            className="quest-selection-card group flex items-center gap-6"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
-              <Music size={28} />
-            </div>
-            <div className="text-left">
-              <p className="text-lg font-display italic text-white mb-1">Music Share</p>
-              <p className="text-xs text-white/50 font-medium">Harmonize your moods together</p>
-            </div>
-          </button>
+      {/* Cinematic Quest Overlay (Premium Modal) */}
+      <AnimatePresence>
+        {showPanel && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+            {/* Dark Backdrop */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+              onClick={() => setShowPanel(false)}
+            />
 
-          <button 
-            onClick={() => sendQuest("game")} 
-            disabled={sendingQuest} 
-            className="quest-selection-card group flex items-center gap-6"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
-              <Gamepad2 size={28} />
-            </div>
-            <div className="text-left">
-              <p className="text-lg font-display italic text-white mb-1">Mini Game</p>
-              <p className="text-xs text-white/50 font-medium">Challenge your shared spirit</p>
-            </div>
-          </button>
-        </div>
-      </SlideUpPanel>
+            {/* Modal Content */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="relative w-full max-w-sm card-glass bg-[#0d0008]/90 border border-white/10 shadow-[0_0_50px_-12px_rgba(219,39,119,0.3)] rounded-3xl p-8 text-center flex flex-col items-center"
+            >
+              {/* Subtle Pink Glow behind the border */}
+              <div className="absolute inset-0 rounded-3xl shadow-[0_0_15px_rgba(236,72,153,0.1)] pointer-events-none" />
+
+              <Avatar src={user.avatarUrl} name={user.name} className="w-16 h-16 border-2 border-pink-500/30 shadow-[0_0_15px_rgba(236,72,153,0.2)] mb-6" />
+              
+              <h3 className="text-3xl font-bold text-white mb-2 tracking-wide" style={{ fontFamily: "'Playfair Display', serif" }}>
+                Initiate Quest
+              </h3>
+              
+              <p className="text-xs text-white/50 mb-8 leading-relaxed px-4">
+                Enter the Sanctuary with {user.name}. Select the type of shared experience to begin.
+              </p>
+
+              {/* Quest Type Selection (Hidden visually but keeps logic intact, we'll default to 'music' or let them toggle) */}
+              <div className="flex gap-3 w-full mb-8">
+                <button 
+                  onClick={() => sendQuest("music")} 
+                  disabled={sendingQuest} 
+                  className="flex-1 flex flex-col items-center gap-2 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-pink-500/30 transition-all group"
+                >
+                  <Music size={20} className="text-white/60 group-hover:text-pink-400 transition-colors" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/60 group-hover:text-white">Music</span>
+                </button>
+                <button 
+                  onClick={() => sendQuest("game")} 
+                  disabled={sendingQuest} 
+                  className="flex-1 flex flex-col items-center gap-2 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-pink-500/30 transition-all group"
+                >
+                  <Gamepad2 size={20} className="text-white/60 group-hover:text-pink-400 transition-colors" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/60 group-hover:text-white">Game</span>
+                </button>
+              </div>
+
+              {/* Minimalist Cancel Button */}
+              <button 
+                onClick={() => setShowPanel(false)}
+                className="text-xs font-bold text-white/40 hover:text-white uppercase tracking-widest transition-colors mt-2"
+              >
+                Cancel Invitation
+              </button>
+
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
