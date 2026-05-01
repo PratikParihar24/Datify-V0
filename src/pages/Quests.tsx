@@ -16,6 +16,8 @@ const Quests = () => {
   const [completedQuests, setCompletedQuests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [declineId, setDeclineId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelConfirmId, setCancelConfirmId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const fetchQuests = async () => {
@@ -92,13 +94,19 @@ const Quests = () => {
     }
   };
 
-  const cancelQuest = async (questId: string) => {
+  const handleCancelQuest = async () => {
+    if (!cancelConfirmId) return;
+    
+    setCancellingId(cancelConfirmId);
     try {
-      await deleteDoc(doc(db, "quests", questId));
-      toast("Quest cancelled");
-      fetchQuests();
+      await deleteDoc(doc(db, "quests", cancelConfirmId));
+      setPendingQuests(prev => prev.filter(q => q.id !== cancelConfirmId));
+      toast.success("Quest invitation withdrawn");
     } catch (e) {
       toast.error("Failed to cancel quest");
+    } finally {
+      setCancellingId(null);
+      setCancelConfirmId(null);
     }
   };
 
@@ -178,11 +186,16 @@ const Quests = () => {
                       <div className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.02] border border-white/5">
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Waiting for Resonance</span>
                         <button 
-                          onClick={() => cancelQuest(q.id)} 
+                          onClick={() => setCancelConfirmId(q.id)} 
+                          disabled={cancellingId === q.id}
                           className="p-2 rounded-lg text-white/20 hover:text-red-500 hover:bg-red-500/10 transition-all group"
                           title="Cancel Invitation"
                         >
-                          <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
+                          {cancellingId === q.id ? (
+                            <span className="text-[10px] uppercase font-bold text-red-500 tracking-widest animate-pulse">Cancelling...</span>
+                          ) : (
+                            <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
+                          )}
                         </button>
                       </div>
                     )}
@@ -273,6 +286,16 @@ const Quests = () => {
         danger 
         onConfirm={decline} 
         onCancel={() => setDeclineId(null)} 
+      />
+      <ConfirmModal 
+        open={!!cancelConfirmId} 
+        title="Withdraw Invitation?" 
+        message="This muse will no longer see your quest request." 
+        confirmLabel="Yes, Withdraw" 
+        cancelLabel="Keep Quest"
+        danger
+        onConfirm={handleCancelQuest} 
+        onCancel={() => setCancelConfirmId(null)} 
       />
     </div>
   );
