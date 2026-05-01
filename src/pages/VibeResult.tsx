@@ -15,7 +15,7 @@ const descriptions: Record<string, string> = {
 const VibeResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, userProfile, setUserProfile } = useAuth();
   const [loading, setLoading] = useState(false);
   const vibe = (location.state as any)?.vibe || "The Gentle Soul";
 
@@ -28,6 +28,14 @@ const VibeResult = () => {
         vibeComplete: true,
         setupComplete: true,
       });
+      if (userProfile) {
+        setUserProfile({
+          ...userProfile,
+          vibeType: vibe,
+          vibeComplete: true,
+          setupComplete: true,
+        });
+      }
       navigate("/home", { replace: true });
     } catch {
       setLoading(false);
