@@ -111,7 +111,7 @@ const Quests = () => {
 
           {tab === "active" && (
             activeQuests.length === 0 ? (
-              <p className="text-center text-muted-foreground text-sm py-16">No active quests</p>
+              <p className="text-center text-muted-foreground text-sm py-16">No active quests yet</p>
             ) : (
               <div className="space-y-3">
                 {activeQuests.map(q => (

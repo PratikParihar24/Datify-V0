@@ -118,6 +118,7 @@ const QuestRoom = () => {
     })), []);
 
   if (loading) return <div className="app-container min-h-screen bg-warm-white"><LoadingSpinner /></div>;
+  if (!quest) return <div className="app-container min-h-screen bg-warm-white flex items-center justify-center text-muted-foreground">Quest not found</div>;
 
   if (celebration) {
     return (

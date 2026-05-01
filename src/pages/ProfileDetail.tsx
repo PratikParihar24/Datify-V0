@@ -14,7 +14,7 @@ const ProfileDetail = () => {
   const { userProfile } = useAuth();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [questStatus, setQuestStatus] = useState<{ status: string; questId?: string; chatId?: string; isSender?: boolean } | null>(null);
+  const [questStatus, setQuestStatus] = useState<{ status: string; questId?: string; chatId?: string; isSender?: boolean; chatUnlocked?: boolean } | null>(null);
   const [showPanel, setShowPanel] = useState(false);
   const [sendingQuest, setSendingQuest] = useState(false);
   const navigate = useNavigate();
@@ -56,7 +56,7 @@ const ProfileDetail = () => {
         const cq = query(collection(db, "chats"), where("questId", "==", completed.id));
         const cs = await getDocs(cq);
         const chatId = cs.docs[0]?.id;
-        setQuestStatus({ status: "completed", questId: completed.id, chatId }); return;
+        setQuestStatus({ status: "completed", questId: completed.id, chatId, chatUnlocked: completed.chatUnlocked }); return;
       }
       setQuestStatus(null);
     };
@@ -120,17 +120,17 @@ const ProfileDetail = () => {
           )}
           {questStatus?.status === "pending" && !questStatus.isSender && (
             <button onClick={() => navigate("/quests")} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm">
-              View Quest Request
+              Respond to Quest
             </button>
           )}
           {questStatus?.status === "active" && (
             <button onClick={() => navigate(`/quests/active/${questStatus.questId}`)} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm">
-              Quest Active — Continue
+              Quest Active
             </button>
           )}
-          {questStatus?.status === "completed" && questStatus.chatId && (
+          {questStatus?.status === "completed" && questStatus.chatUnlocked && questStatus.chatId && (
             <button onClick={() => navigate(`/chat/room/${questStatus.chatId}`)} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm">
-              Chat Open
+              Open Chat
             </button>
           )}
         </div>
