@@ -110,7 +110,7 @@ const ChatRoom = () => {
           senderId: userProfile.uid,
           receiverId: partnerId,
           type,
-          status: "active", // Force active for connected users
+          status: "active", 
           senderDone: false,
           receiverDone: false,
           senderSong: "",
@@ -120,7 +120,8 @@ const ChatRoom = () => {
           createdAt: serverTimestamp(),
           currentRound: type === "game" ? 1 : null,
           gameAnswers: type === "game" ? {} : null,
-          isReplay: true
+          isReplay: true,
+          chatId: id
         });
         toast("Quest started with " + partnerName);
         navigate(`/quests/active/${docRef.id}`);
@@ -130,15 +131,34 @@ const ChatRoom = () => {
   };
 
   const handleUnmatch = async () => {
-    if (!id) return;
-    const snap = await getDoc(doc(db, "chats", id));
-    if (snap.exists()) {
-      const questId = snap.data().questId;
-      if (questId) await updateDoc(doc(db, "quests", questId), { status: "unmatched" });
+    if (!id || !userProfile || !partnerId) return;
+    try {
+      // Set all related quests to abandoned
+      const q1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("receiverId", "==", partnerId));
+      const q2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("senderId", "==", partnerId));
+      const [s1, s2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+      const batchPromises = [...s1.docs, ...s2.docs].map(d => updateDoc(doc(db, "quests", d.id), { status: "abandoned" }));
+      await Promise.all(batchPromises);
+
+      // Delete the chat document
+      await deleteDoc(doc(db, "chats", id));
+      
+      toast("Unmatched successfully");
+      navigate("/chat", { replace: true });
+    } catch (e) {
+      console.error("Unmatch error:", e);
+      toast.error("Failed to unmatch");
     }
-    await deleteDoc(doc(db, "chats", id));
-    toast("Unmatched successfully");
-    navigate("/chat", { replace: true });
+  };
+
+  const deleteMessage = async (msgId: string) => {
+    if (!id) return;
+    try {
+      await deleteDoc(doc(db, "chats", id, "messages", msgId));
+      toast("Message deleted");
+    } catch (e) {
+      toast.error("Failed to delete message");
+    }
   };
 
   const handleReport = async () => {
@@ -192,9 +212,20 @@ const ChatRoom = () => {
         {messages.map((m: any) => {
           const mine = m.senderId === userProfile?.uid;
           return (
-            <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} mb-4`}>
-              <div className={`message-bubble ${mine ? "message-sent shadow-md" : "message-received shadow-sm"}`}>
-                <p>{m.text}</p>
+            <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} mb-4 group`}>
+              <div className="flex items-center gap-2 max-w-[85%]">
+                {mine && (
+                  <button 
+                    onClick={() => deleteMessage(m.id)} 
+                    className="opacity-0 group-hover:opacity-100 p-1.5 text-muted-foreground hover:text-destructive transition-opacity"
+                    title="Delete message"
+                  >
+                    <MoreVertical size={14} className="rotate-90" />
+                  </button>
+                )}
+                <div className={`message-bubble ${mine ? "message-sent shadow-md" : "message-received shadow-sm"}`}>
+                  <p>{m.text}</p>
+                </div>
               </div>
               <p className="text-[10px] text-muted-foreground mt-1 px-1 font-medium">
                 {formatTime(m.timestamp)}
@@ -225,7 +256,7 @@ const ChatRoom = () => {
           </button>
         </div>
         
-        <div className="flex items-end gap-2 bg-background border border-border rounded-[24px] px-3 py-2 focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition">
+        <div className="flex items-end gap-2 bg-card border-none rounded-[24px] px-3 py-2 transition">
           <textarea
             ref={textareaRef}
             value={input}
@@ -238,7 +269,7 @@ const ChatRoom = () => {
             }}
             placeholder="Type a message..."
             rows={1}
-            className="flex-1 px-2 py-1 bg-transparent border-none focus:ring-0 text-sm font-medium resize-none max-h-[120px] outline-none"
+            className="flex-1 px-2 py-1 bg-transparent border-none focus:ring-0 text-sm font-medium resize-none max-h-[120px] outline-none shadow-none"
           />
           <button 
             onClick={sendMessage} 

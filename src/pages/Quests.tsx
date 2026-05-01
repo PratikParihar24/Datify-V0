@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { collection, query, where, getDocs, doc, updateDoc, getDoc, orderBy } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, updateDoc, getDoc, orderBy, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -22,15 +22,24 @@ const Quests = () => {
     if (!userProfile) return;
     setLoading(true);
     try {
-      // pending
-      const pq = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("status", "==", "pending"));
-      const ps = await getDocs(pq);
-      const pending = await Promise.all(ps.docs.map(async d => {
+      // pending (received)
+      const pq1 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("status", "==", "pending"));
+      const pq2 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("status", "==", "pending"));
+      const [ps1, ps2] = await Promise.all([getDocs(pq1), getDocs(pq2)]);
+      
+      const pendingReceived = await Promise.all(ps1.docs.map(async d => {
         const data = d.data();
         const uSnap = await getDoc(doc(db, "users", data.senderId));
-        return { id: d.id, ...data, senderName: uSnap.data()?.name || "Unknown", senderAvatarUrl: uSnap.data()?.avatarUrl, senderUid: data.senderId };
+        return { id: d.id, ...data, partnerName: uSnap.data()?.name || "Unknown", partnerAvatarUrl: uSnap.data()?.avatarUrl, isReceiver: true };
       }));
-      setPendingQuests(pending);
+
+      const pendingSent = await Promise.all(ps2.docs.map(async d => {
+        const data = d.data();
+        const uSnap = await getDoc(doc(db, "users", data.receiverId));
+        return { id: d.id, ...data, partnerName: uSnap.data()?.name || "Unknown", partnerAvatarUrl: uSnap.data()?.avatarUrl, isReceiver: false };
+      }));
+
+      setPendingQuests([...pendingReceived, ...pendingSent]);
 
       // active
       const aq1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("status", "==", "active"));
@@ -78,6 +87,16 @@ const Quests = () => {
     fetchQuests();
   };
 
+  const cancelQuest = async (questId: string) => {
+    try {
+      await deleteDoc(doc(db, "quests", questId));
+      toast("Quest cancelled");
+      fetchQuests();
+    } catch (e) {
+      toast.error("Failed to cancel quest");
+    }
+  };
+
   const getTimeLeft = (expiresAt: any) => {
     if (!expiresAt) return "";
     const diff = expiresAt.toDate().getTime() - Date.now();
@@ -114,17 +133,24 @@ const Quests = () => {
                 {pendingQuests.map(q => (
                   <div key={q.id} className="bg-card rounded-xl p-4 shadow-sm border border-border">
                     <div className="flex items-center gap-3 mb-3">
-                      <Avatar src={q.senderAvatarUrl} name={q.senderName} className="w-10 h-10 text-base" />
+                      <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-10 h-10 text-base" />
                       <div>
-                        <p className="font-semibold text-sm">{q.senderName}</p>
+                        <p className="font-semibold text-sm">{q.partnerName}</p>
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                           {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
                         </span>
                       </div>
+                      {!q.isReceiver && <span className="ml-auto text-[10px] font-bold uppercase text-primary/60 bg-primary/5 px-2 py-0.5 rounded">Sent</span>}
                     </div>
                     <div className="flex gap-2">
-                      <button onClick={() => setDeclineId(q.id)} className="flex-1 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition">Decline</button>
-                      <button onClick={() => accept(q.id)} className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">Accept</button>
+                      {q.isReceiver ? (
+                        <>
+                          <button onClick={() => setDeclineId(q.id)} className="flex-1 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition">Decline</button>
+                          <button onClick={() => accept(q.id)} className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">Accept</button>
+                        </>
+                      ) : (
+                        <button onClick={() => cancelQuest(q.id)} className="flex-1 py-2 rounded-lg border border-border text-sm font-medium text-destructive hover:bg-destructive/10 transition">Cancel Request</button>
+                      )}
                     </div>
                   </div>
                 ))}

@@ -108,21 +108,36 @@ const QuestRoom = () => {
   }, [quest, userProfile]);
 
   const completeQuest = async (qid: string, data: any) => {
-    const chatRef = await addDoc(collection(db, "chats"), {
-      participants: [data.senderId, data.receiverId],
-      questId: qid,
-      unlockedAt: serverTimestamp(),
-      lastMessage: "",
-      lastMessageAt: serverTimestamp(),
-    });
+    let finalChatId = data.chatId;
+
+    if (data.isReplay && data.chatId) {
+      // Reuse existing chat
+      await addDoc(collection(db, "chats", data.chatId, "messages"), {
+        senderId: "system",
+        text: "Quest Completed! 🎉",
+        timestamp: serverTimestamp(),
+      });
+    } else {
+      // Create new chat
+      const chatRef = await addDoc(collection(db, "chats"), {
+        participants: [data.senderId, data.receiverId],
+        questId: qid,
+        unlockedAt: serverTimestamp(),
+        lastMessage: "",
+        lastMessageAt: serverTimestamp(),
+      });
+      finalChatId = chatRef.id;
+    }
+
     await updateDoc(doc(db, "quests", qid), { 
       status: "completed", 
       chatUnlocked: true, 
-      chatId: chatRef.id,
+      chatId: finalChatId,
       senderDone: true,
       receiverDone: true
     });
-    setChatId(chatRef.id);
+    
+    setChatId(finalChatId);
     setCelebration(true);
   };
 
