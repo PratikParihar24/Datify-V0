@@ -8,6 +8,8 @@ import VibeBadge from "@/components/VibeBadge";
 import SkeletonCard from "@/components/SkeletonCard";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { Send, Lock } from "lucide-react";
+import { setDoc, serverTimestamp } from "firebase/firestore";
 
 const compatMap: Record<string, string[]> = {
   "The Gentle Soul": ["The Deep Thinker", "The Gentle Soul"],
@@ -22,7 +24,19 @@ const Home = () => {
   const { userProfile } = useAuth();
   const [matches, setMatches] = useState<ScoredMatch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dailyPrompt, setDailyPrompt] = useState<{ q: string; id: string } | null>(null);
+  const [userAnswer, setUserAnswer] = useState<string>("");
+  const [hasAnswered, setHasAnswered] = useState(false);
+  const [matchAnswers, setMatchAnswers] = useState<Record<string, string>>({});
   const navigate = useNavigate();
+
+  const PROMPTS = [
+    "What's your go-to comfort song when it rains?",
+    "If you could have dinner with any musician, dead or alive, who would it be?",
+    "What's the most unusual place you've ever listened to a podcast?",
+    "Which album changed your life?",
+    "If your vibe was a movie genre, what would it be?"
+  ];
 
   const getAge = (dob: string) => {
     const birth = new Date(dob);
@@ -118,10 +132,50 @@ const Home = () => {
     setLoading(false);
   };
 
+  const fetchDailyPrompt = async () => {
+    if (!userProfile) return;
+    const todayStr = new Date().toISOString().split("T")[0];
+    const promptIndex = new Date().getDate() % PROMPTS.length;
+    setDailyPrompt({ q: PROMPTS[promptIndex], id: todayStr });
+
+    // Check if user answered
+    const aSnap = await getDoc(doc(db, "users", userProfile.uid, "dailyPrompts", todayStr));
+    if (aSnap.exists()) {
+      setHasAnswered(true);
+      setUserAnswer(aSnap.data().answer);
+      
+      // Fetch match answers
+      if (userProfile.dailyMatches) {
+        const answers: Record<string, string> = {};
+        await Promise.all(userProfile.dailyMatches.map(async mid => {
+          const mSnap = await getDoc(doc(db, "users", mid, "dailyPrompts", todayStr));
+          if (mSnap.exists()) answers[mid] = mSnap.data().answer;
+        }));
+        setMatchAnswers(answers);
+      }
+    }
+  };
+
+  const submitDailyAnswer = async () => {
+    if (!userAnswer.trim() || !userProfile || !dailyPrompt) return;
+    try {
+      await setDoc(doc(db, "users", userProfile.uid, "dailyPrompts", dailyPrompt.id), {
+        answer: userAnswer.trim(),
+        timestamp: serverTimestamp()
+      });
+      setHasAnswered(true);
+      toast.success("Vibe shared! Matches' answers unlocked.");
+      fetchDailyPrompt();
+    } catch {
+      toast.error("Failed to share vibe.");
+    }
+  };
+
   useEffect(() => {
     fetchMatches();
+    fetchDailyPrompt();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile?.uid]); // Only depend on uid so it doesn't loop when dailyMatches updates
+  }, [userProfile?.uid]);
 
   const handleRefresh = () => {
     toast("Finding your best matches...");
@@ -150,6 +204,74 @@ const Home = () => {
         </h1>
         <div className="h-1 w-12 bg-gradient-brand rounded-full mt-2 opacity-60 animate-pulse" />
       </header>
+
+      {/* Daily Vibe Check */}
+      <div className="mb-12">
+        <div className="card-glass !bg-white/[0.03] !border-white/5 !p-8 shadow-2xl relative overflow-hidden group">
+          <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-20 transition-opacity">
+            <Send size={80} />
+          </div>
+          
+          <div className="flex items-center gap-3 mb-6">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <p className="text-[10px] text-white/40 uppercase tracking-[0.4em] font-black">Daily Vibe Check</p>
+          </div>
+
+          <h2 className="text-2xl font-display italic text-white mb-8 gradient-text">
+            {dailyPrompt?.q || "Loading today's vibe..."}
+          </h2>
+
+          {!hasAnswered ? (
+            <div className="flex gap-3">
+              <input 
+                value={userAnswer}
+                onChange={e => setUserAnswer(e.target.value)}
+                placeholder="Your answer..."
+                className="flex-1 px-6 py-4 rounded-2xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-primary/50 transition-all placeholder:text-white/20"
+              />
+              <button 
+                onClick={submitDailyAnswer}
+                disabled={!userAnswer.trim()}
+                className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-white shadow-xl hover:scale-105 active:scale-95 disabled:opacity-20 transition-all"
+              >
+                <Send size={20} />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="p-5 rounded-2xl bg-primary/10 border border-primary/20">
+                <p className="text-[8px] font-bold text-primary uppercase tracking-widest mb-1">Your Vibe</p>
+                <p className="text-sm italic text-white/90">"{userAnswer}"</p>
+              </div>
+              
+              <div className="pt-4 border-t border-white/5">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest">Matches' Resonance</p>
+                  <span className="text-[8px] bg-white/5 px-2 py-0.5 rounded text-white/40">UNLOCKED</span>
+                </div>
+                
+                {Object.keys(matchAnswers).length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(matchAnswers).map(([mid, ans]) => {
+                      const m = matches.find(x => x.uid === mid);
+                      return (
+                        <div key={mid} className="px-4 py-2 rounded-full bg-white/5 border border-white/5 text-[10px] text-white/60 italic">
+                          <span className="font-bold text-white/40 mr-2">{m?.name || "Muse"}:</span> "{ans}"
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-white/20">
+                    <Lock size={12} />
+                    <p className="text-[10px] italic">Matches haven't shared their vibes yet...</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Main Feed Container */}
       <div className="card-glass !bg-white/[0.02] !border-white/5 !p-8 shadow-[0_32px_64px_rgba(0,0,0,0.5)]">

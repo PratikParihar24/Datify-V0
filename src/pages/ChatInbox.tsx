@@ -32,6 +32,17 @@ const ChatInbox = () => {
           const msgQ = query(collection(db, "chats", d.id, "messages"), orderBy("timestamp", "desc"), limit(1));
           const msgSnap = await getDocs(msgQ);
           const lastMsg = msgSnap.docs[0]?.data();
+          const lastMessageDate = data.lastStreakDate || "";
+          const today = new Date().toISOString().split("T")[0];
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          const yesterdayStr = yesterday.toISOString().split("T")[0];
+          
+          let currentStreak = data.streak || 0;
+          if (lastMessageDate !== today && lastMessageDate !== yesterdayStr) {
+            currentStreak = 0;
+          }
+
           return {
             id: d.id,
             partnerId,
@@ -39,6 +50,7 @@ const ChatInbox = () => {
             partnerAvatarUrl: partner?.avatarUrl || null,
             lastMessage: lastMsg?.text || "",
             lastMessageAt: lastMsg?.timestamp?.toDate() || data.unlockedAt?.toDate(),
+            streak: currentStreak
           };
         }));
         const filtered = chatList.filter(Boolean) as any[];
@@ -94,7 +106,15 @@ const ChatInbox = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center mb-1">
-                  <span className="font-display italic text-white text-lg group-hover:text-primary transition-colors">{c.partnerName}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-display italic text-white text-lg group-hover:text-primary transition-colors">{c.partnerName}</span>
+                    {c.streak > 0 && (
+                      <div className={`flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-orange-500/10 border border-orange-500/20 ${c.streak > 3 ? "glow-orange animate-pulse" : ""}`}>
+                        <span className="text-[10px]">🔥</span>
+                        <span className="text-[10px] font-black text-orange-500">{c.streak}</span>
+                      </div>
+                    )}
+                  </div>
                   <span className="text-[9px] text-white/30 font-bold uppercase tracking-widest">{timeAgo(c.lastMessageAt)}</span>
                 </div>
                 <p className="text-xs text-white/50 truncate italic pr-4 font-medium">

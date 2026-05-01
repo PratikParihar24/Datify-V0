@@ -8,7 +8,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
 import ConfirmModal from "@/components/ConfirmModal";
 import { toast } from "sonner";
-import { ArrowLeft, Send, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2 } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2, Eye } from "lucide-react";
 
 const ChatRoom = () => {
   const { id } = useParams<{ id: string }>();
@@ -19,6 +19,7 @@ const ChatRoom = () => {
   const [partnerAvatarUrl, setPartnerAvatarUrl] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
+  const [streak, setStreak] = useState(0);
   const [showMenu, setShowMenu] = useState(false);
   const [showUnmatch, setShowUnmatch] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -39,6 +40,17 @@ const ChatRoom = () => {
         const data = snap.data();
         const pid = data.participants.find((p: string) => p !== userProfile.uid);
         setPartnerId(pid);
+        
+        // Streak calculation
+        const lastDate = data.lastStreakDate || "";
+        const today = new Date().toISOString().split("T")[0];
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().split("T")[0];
+        if (lastDate === today || lastDate === yesterdayStr) {
+          setStreak(data.streak || 0);
+        }
+
         const uSnap = await getDoc(doc(db, "users", pid));
         if (uSnap.exists()) {
           setPartnerName(uSnap.data().name);
@@ -88,14 +100,35 @@ const ChatRoom = () => {
       text,
       timestamp: serverTimestamp(),
     });
-    await updateDoc(doc(db, "chats", id), {
+    const chatRef = doc(db, "chats", id);
+    const chatSnap = await getDoc(chatRef);
+    const chatData = chatSnap.data();
+    const today = new Date().toISOString().split("T")[0];
+    const lastDate = chatData?.lastStreakDate || "";
+    
+    let newStreak = chatData?.streak || 0;
+    if (lastDate !== today) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().split("T")[0];
+      
+      if (lastDate === yesterdayStr) {
+        newStreak += 1;
+      } else {
+        newStreak = 1;
+      }
+    }
+
+    await updateDoc(chatRef, {
       lastMessage: text,
       lastMessageAt: serverTimestamp(),
       lastMessageSenderId: firebaseUser.uid,
+      streak: newStreak,
+      lastStreakDate: today
     });
   };
 
-  const handleQuestInitiate = async (type: "music" | "game") => {
+  const handleQuestInitiate = async (type: "music" | "game" | "reveal") => {
     if (!userProfile || !partnerId || isInitiatingQuest) return;
     setIsInitiatingQuest(true);
     try {
@@ -121,6 +154,7 @@ const ChatRoom = () => {
           createdAt: serverTimestamp(),
           currentRound: type === "game" ? 1 : null,
           gameAnswers: type === "game" ? {} : null,
+          revealData: type === "reveal" ? { statements: [], lieIndex: null, chosenIndex: null } : null,
           isReplay: true,
           chatId: id
         });
@@ -198,7 +232,15 @@ const ChatRoom = () => {
         <button onClick={() => navigate("/chat")} className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all"><ArrowLeft size={20} /></button>
         <Avatar src={partnerAvatarUrl} name={partnerName} className="w-10 h-10 border border-white/10 shadow-lg text-sm" />
         <div className="flex-1">
-          <span className="font-display italic text-white text-lg tracking-tight">{partnerName}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-display italic text-white text-lg tracking-tight">{partnerName}</span>
+            {streak > 0 && (
+              <div className={`flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-orange-500/10 border border-orange-500/20 ${streak > 3 ? "glow-orange animate-pulse" : ""}`}>
+                <span className="text-[10px]">🔥</span>
+                <span className="text-[10px] font-black text-orange-500">{streak}</span>
+              </div>
+            )}
+          </div>
           <p className="text-[9px] text-primary font-bold uppercase tracking-widest mt-0.5">Sanctuary Connected</p>
         </div>
         <button onClick={() => setShowMenu(true)} className="w-10 h-10 rounded-full hover:bg-white/5 flex items-center justify-center text-white/40 transition-colors"><MoreVertical size={20} /></button>
@@ -272,7 +314,14 @@ const ChatRoom = () => {
             disabled={isInitiatingQuest} 
             className="flex-1 flex items-center justify-center gap-3 py-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-300 shadow-inner group active:scale-95"
           >
-            <Gamepad2 size={16} className="text-primary group-hover:scale-110 transition-transform" /> Game Quest
+            <Gamepad2 size={16} className="text-primary group-hover:scale-110 transition-transform" /> Game
+          </button>
+          <button 
+            onClick={() => handleQuestInitiate("reveal")} 
+            disabled={isInitiatingQuest} 
+            className="flex-1 flex items-center justify-center gap-3 py-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-300 shadow-inner group active:scale-95"
+          >
+            <Eye size={16} className="text-primary group-hover:scale-110 transition-transform" /> Reveal
           </button>
         </div>
         

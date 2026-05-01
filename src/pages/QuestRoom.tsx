@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ConfirmModal from "@/components/ConfirmModal";
 import Avatar from "@/components/Avatar";
-import { ArrowLeft, Send, Youtube, ChevronRight, Music } from "lucide-react";
+import { ArrowLeft, Send, Youtube, ChevronRight, Music, Gamepad2, Eye, Trophy, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 const SONG_SUGGESTIONS = [
@@ -37,6 +37,8 @@ const QuestRoom = () => {
   const [showQuit, setShowQuit] = useState(false);
   const [loading, setLoading] = useState(true);
   const [roundResult, setRoundResult] = useState<{ matched: boolean; sender: string; receiver: string } | null>(null);
+  const [revealStatements, setRevealStatements] = useState(["", "", ""]);
+  const [revealLieIndex, setRevealLieIndex] = useState<number | null>(null);
   const navigate = useNavigate();
 
   const isSender = quest?.senderId === userProfile?.uid;
@@ -173,6 +175,30 @@ const QuestRoom = () => {
     }
     await updateDoc(doc(db, "quests", id), update);
     setSubmitted(true);
+  };
+
+  const handleRevealSetup = async () => {
+    if (revealStatements.some(s => !s.trim()) || revealLieIndex === null || !id) return;
+    await updateDoc(doc(db, "quests", id), {
+      "revealData.statements": revealStatements,
+      "revealData.lieIndex": revealLieIndex,
+      senderDone: true
+    });
+    setSubmitted(true);
+  };
+
+  const handleRevealGuess = async (index: number) => {
+    if (!id || submitted) return;
+    await updateDoc(doc(db, "quests", id), {
+      "revealData.chosenIndex": index,
+      receiverDone: true
+    });
+    setSubmitted(true);
+    
+    // Complete quest after a delay to show result
+    setTimeout(() => {
+      completeQuest(id, quest);
+    }, 3000);
   };
 
   const handleQuit = async () => {
@@ -330,6 +356,101 @@ const QuestRoom = () => {
                     <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Waiting for {partnerName || "the muse"}</p>
                   </div>
                 )}
+              </div>
+                        ) : quest?.type === "reveal" ? (
+              <div className="card-glass !bg-white/[0.03] !border-white/5 !p-10 shadow-2xl animate-slide-up flex-1 flex flex-col">
+                <div className="flex justify-between items-center mb-10">
+                  <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20">
+                    <Eye size={14} className="text-primary" />
+                    <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em]">The Reveal</span>
+                  </div>
+                </div>
+
+                <div className="flex-1 flex flex-col justify-center">
+                  {isSender ? (
+                    !quest?.senderDone ? (
+                      <div className="space-y-6">
+                        <h3 className="text-2xl font-display italic text-white mb-6">Craft your mystery.</h3>
+                        <p className="text-[10px] text-white/40 uppercase tracking-widest mb-4">Input 2 Truths and 1 Lie</p>
+                        {revealStatements.map((s, i) => (
+                          <div key={i} className="flex gap-3">
+                            <input 
+                              value={s}
+                              onChange={e => {
+                                const next = [...revealStatements];
+                                next[i] = e.target.value;
+                                setRevealStatements(next);
+                              }}
+                              placeholder={`Statement ${i+1}`}
+                              className="flex-1 px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm focus:outline-none focus:border-primary/50"
+                            />
+                            <button 
+                              onClick={() => setRevealLieIndex(i)}
+                              className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all ${revealLieIndex === i ? "bg-primary text-white shadow-lg" : "bg-white/5 text-white/20 border border-white/10"}`}
+                            >
+                              {revealLieIndex === i ? "LIE" : "?"}
+                            </button>
+                          </div>
+                        ))}
+                        <button 
+                          onClick={handleRevealSetup}
+                          disabled={revealStatements.some(s => !s.trim()) || revealLieIndex === null}
+                          className="btn-primary w-full py-4 mt-4 disabled:opacity-20"
+                        >
+                          Seal the Secrets
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="text-center py-16">
+                        <div className="w-20 h-20 rounded-full bg-primary/5 flex items-center justify-center mx-auto mb-6 animate-pulse border border-primary/10">
+                          <Eye className="text-primary" size={32} />
+                        </div>
+                        <p className="text-white font-display italic text-xl mb-2">Secrets are out...</p>
+                        <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Waiting for {partnerName} to guess</p>
+                      </div>
+                    )
+                  ) : (
+                    !quest?.senderDone ? (
+                      <div className="text-center py-16">
+                        <p className="text-white font-display italic text-xl mb-2">The Muse is thinking...</p>
+                        <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Waiting for setup</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        <h3 className="text-2xl font-display italic text-white mb-8">One of these is a lie. Which one?</h3>
+                        <div className="grid grid-cols-1 gap-4">
+                          {quest?.revealData?.statements.map((s: string, i: number) => {
+                            const isChosen = quest?.revealData?.chosenIndex === i;
+                            const isLie = quest?.revealData?.lieIndex === i;
+                            const showResult = quest?.receiverDone;
+                            
+                            return (
+                              <button 
+                                key={i}
+                                onClick={() => handleRevealGuess(i)}
+                                disabled={submitted}
+                                className={`card-glass !p-6 text-left transition-all duration-500 ${
+                                  showResult 
+                                    ? isLie 
+                                      ? "bg-[#ff1a66]/20 border-[#ff1a66] text-white shadow-[0_0_30px_rgba(255,26,102,0.3)] scale-105" 
+                                      : isChosen 
+                                        ? "bg-white/5 border-white/20 opacity-40"
+                                        : "bg-white/5 border-white/5 opacity-20"
+                                    : "bg-white/5 border-white/10 hover:border-primary/50"
+                                }`}
+                              >
+                                <p className="text-sm font-medium">{s}</p>
+                                {showResult && isLie && (
+                                  <span className="inline-block mt-2 text-[8px] font-black uppercase tracking-widest text-[#ff1a66]">The Deception</span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
               </div>
             ) : (
               <div className="card-glass !bg-white/[0.03] !border-white/5 !p-10 shadow-2xl animate-slide-up flex-1 flex flex-col">
