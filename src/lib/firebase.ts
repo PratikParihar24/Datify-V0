@@ -4,12 +4,12 @@ import { getFirestore } from "firebase/firestore";
 
 // TODO: Replace with your Firebase config
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID",
+  apiKey: "AIzaSyBoJedpmGDNfrFBAuQMd0--URpmeTlme2s"
+authDomain: "datify-11cb3.firebaseapp.com"
+projectId: "datify-11cb3"
+storageBucket: "datify-11cb3.firebasestorage.app"
+messagingSenderId: "828584060480"
+appId: "1:828584060480:web:506939cdd149353ab8e1a5"
 };
 
 const app = initializeApp(firebaseConfig);
