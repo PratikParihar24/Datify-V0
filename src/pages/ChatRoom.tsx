@@ -8,7 +8,8 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
 import ConfirmModal from "@/components/ConfirmModal";
 import { toast } from "sonner";
-import { ArrowLeft, Send, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2, Eye } from "lucide-react";
+import { ArrowLeft, SendHorizontal, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2, Eye } from "lucide-react";
+import { motion } from "framer-motion";
 
 const ChatRoom = () => {
   const { id } = useParams<{ id: string }>();
@@ -299,7 +300,7 @@ const ChatRoom = () => {
       </div>
 
       {/* Input Bar */}
-      <div className="p-6 bg-[#0d0008] border-t border-white/5 shadow-[0_-20px_40px_rgba(0,0,0,0.5)]">
+      <div className="sticky bottom-0 z-30 p-6 bg-[#0d0008]/90 backdrop-blur-md border-t border-white/5 shadow-[0_-20px_40px_rgba(0,0,0,0.5)]">
         {/* Quest Toolbar */}
         <div className="flex items-center gap-3 mb-6">
           <button 
@@ -325,7 +326,11 @@ const ChatRoom = () => {
           </button>
         </div>
         
-        <div className="flex items-end gap-3 bg-white/[0.03] border border-white/5 rounded-[2rem] p-3 backdrop-blur-xl shadow-inner focus-within:border-primary/30 transition-all group">
+        <div className={`flex items-end gap-3 rounded-[2rem] p-3 transition-all duration-500 group ${
+          !input.trim() 
+            ? "bg-[#120409] border border-white/[0.02] shadow-[inset_0_4px_15px_rgba(0,0,0,0.8)] backdrop-blur-3xl" 
+            : "card-glass bg-white/[0.04] border border-pink-500/30 backdrop-blur-xl shadow-[inset_0_0_15px_rgba(236,72,153,0.1)]"
+        }`}>
           <textarea
             ref={textareaRef}
             value={input}
@@ -340,13 +345,18 @@ const ChatRoom = () => {
             rows={1}
             className="flex-1 px-4 py-2 bg-transparent border-none ring-0 focus:ring-0 text-sm font-medium resize-none max-h-[120px] outline-none shadow-none text-white placeholder:text-white/20 transition-all custom-scrollbar"
           />
-          <button 
+          <motion.button 
+            whileTap={{ scale: 0.9 }}
             onClick={sendMessage} 
             disabled={!input.trim()} 
-            className="w-12 h-12 rounded-full btn-primary flex items-center justify-center disabled:opacity-20 shadow-2xl transition-all active:scale-90 mb-[1px] shrink-0"
+            className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 mb-[1px] ${
+              input.trim() 
+                ? "bg-pink-500 text-white shadow-[0_0_15px_rgba(236,72,153,0.6)] hover:bg-pink-400" 
+                : "bg-white/[0.02] border border-white/5 text-white/30 opacity-60 cursor-not-allowed shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]"
+            }`}
           >
-            <Send size={20} />
-          </button>
+            <SendHorizontal size={20} className={input.trim() ? "translate-x-[2px]" : ""} />
+          </motion.button>
         </div>
       </div>
 
