@@ -51,6 +51,7 @@ const Auth = () => {
         bio: "",
         lookingFor: "",
         gender: "",
+        interestedIn: "",
         avatarUrl: "",
         dailyMatches: [],
         dailyMatchesDate: null,
@@ -72,57 +73,70 @@ const Auth = () => {
   };
 
   return (
-    <div className="app-container flex flex-col min-h-screen bg-warm-white px-6 pt-16">
-      <div className="text-center mb-8 animate-fade-in">
-        <h1 className="text-3xl font-bold text-primary mb-1">Datify</h1>
-        <p className="text-sm text-muted-foreground">Comfort first. Connection always.</p>
+    <div className="app-container flex flex-col min-h-screen bg-[#0d0008] px-6 pt-16 relative overflow-hidden">
+      <div className="noise-overlay" />
+      <div className="text-center mb-12 animate-fade-in relative z-10">
+        <h1 className="text-5xl font-display italic gradient-text mb-2 drop-shadow-[0_0_20px_rgba(255,26,102,0.4)]">Datify</h1>
+        <p className="text-[10px] text-white/40 uppercase tracking-[0.3em] font-bold">The Ethereal Sanctuary</p>
       </div>
 
-      <div className="flex bg-muted rounded-xl p-1 mb-6">
-        <button onClick={() => { setTab("login"); setError(""); }} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition ${tab === "login" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}>Login</button>
-        <button onClick={() => { setTab("signup"); setError(""); }} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition ${tab === "signup" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}>Sign Up</button>
-      </div>
+      <div className="card-glass !bg-white/5 !border-white/5 shadow-2xl relative z-10">
+        <div className="flex bg-white/5 rounded-2xl p-1 mb-8 shadow-inner">
+          <button onClick={() => { setTab("login"); setError(""); }} className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "login" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}>Login</button>
+          <button onClick={() => { setTab("signup"); setError(""); }} className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "signup" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}>Join Us</button>
+        </div>
 
-      <div className="space-y-4 animate-fade-in">
-        {tab === "signup" && (
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Full Name" className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
-        )}
-        <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" type="email" className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
-        <input value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" type="password" className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+        <div className="space-y-6 animate-fade-in">
+          {tab === "signup" && (
+            <div className="space-y-2">
+              <label className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest ml-1">The Name You Carry</label>
+              <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Julianne Moore" className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" />
+            </div>
+          )}
+          <div className="space-y-2">
+            <label className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest ml-1">Ethereal Address</label>
+            <input value={email} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" type="email" className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest ml-1">Secret Key</label>
+            <input value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" type="password" className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-inner" />
+          </div>
 
-        {error && <p className="text-destructive text-xs text-center">{error}</p>}
+          {error && <p className="text-primary text-[10px] font-bold text-center uppercase tracking-wider animate-pulse">{error}</p>}
 
-        <button
-          onClick={tab === "login" ? handleLogin : handleSignup}
-          disabled={loading}
-          className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {loading && <Loader2 size={16} className="animate-spin" />}
-          {tab === "login" ? "Log In" : "Create Account"}
-        </button>
-
-        {tab === "login" && (
-          <button onClick={() => setResetModal(true)} className="w-full text-center text-xs text-muted-foreground underline">
-            Forgot password?
+          <button
+            onClick={tab === "login" ? handleLogin : handleSignup}
+            disabled={loading}
+            className="btn-primary w-full flex items-center justify-center gap-3 mt-4 shadow-2xl"
+          >
+            {loading && <Loader2 size={18} className="animate-spin" />}
+            {tab === "login" ? "Enter Sanctuary" : "Create My Muse"}
           </button>
-        )}
+
+          {tab === "login" && (
+            <button onClick={() => setResetModal(true)} className="w-full text-center text-[10px] text-white/20 font-bold uppercase tracking-widest hover:text-white transition-colors py-2">
+              Lost your key?
+            </button>
+          )}
+        </div>
       </div>
 
       {resetModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-charcoal/40 p-4" onClick={() => { setResetModal(false); setResetSent(false); }}>
-          <div className="bg-card rounded-xl p-6 w-full max-w-[340px] shadow-xl animate-fade-in" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0d0008]/90 backdrop-blur-md p-6" onClick={() => { setResetModal(false); setResetSent(false); }}>
+          <div className="card-glass !p-8 w-full max-w-sm shadow-2xl animate-fade-in" onClick={e => e.stopPropagation()}>
             {resetSent ? (
-              <>
-                <h3 className="text-lg font-semibold mb-2">Check your email</h3>
-                <p className="text-sm text-muted-foreground mb-4">We've sent a password reset link.</p>
-                <button onClick={() => { setResetModal(false); setResetSent(false); }} className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium">Done</button>
-              </>
+              <div className="text-center">
+                <h3 className="text-2xl font-display italic text-white mb-4">Check Your Echoes</h3>
+                <p className="text-xs text-white/40 leading-relaxed mb-8">A whisper has been sent to your email with a link to reset your secret key.</p>
+                <button onClick={() => { setResetModal(false); setResetSent(false); }} className="btn-primary w-full !py-4">Understood</button>
+              </div>
             ) : (
-              <>
-                <h3 className="text-lg font-semibold mb-2">Reset Password</h3>
-                <input value={resetEmail} onChange={e => setResetEmail(e.target.value)} placeholder="Your email" type="email" className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-primary/30" />
-                <button onClick={handleReset} className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium">Send Reset Link</button>
-              </>
+              <div className="text-center">
+                <h3 className="text-2xl font-display italic text-white mb-2">Restore Access</h3>
+                <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold mb-8">Enter your ethereal address</p>
+                <input value={resetEmail} onChange={e => setResetEmail(e.target.value)} placeholder="email@example.com" type="email" className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-sm mb-8 focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-inner" />
+                <button onClick={handleReset} className="btn-primary w-full !py-4 shadow-xl">Send Reset Echo</button>
+              </div>
             )}
           </div>
         </div>

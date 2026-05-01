@@ -20,6 +20,7 @@ const FEMALE_AVATARS = [
 const Setup = () => {
   const { userProfile, firebaseUser } = useAuth();
   const [gender, setGender] = useState(userProfile?.gender || "");
+  const [interestedIn, setInterestedIn] = useState(userProfile?.interestedIn || "");
   const [avatarUrl, setAvatarUrl] = useState(userProfile?.avatarUrl || MALE_AVATARS[0]);
   const [name, setName] = useState(userProfile?.name || "");
   const [dob, setDob] = useState(userProfile?.dob || "");
@@ -54,7 +55,7 @@ const Setup = () => {
     return age < 18;
   };
 
-  const valid = gender && avatarUrl && lookingFor && name.trim() && dob && !isUnder18() && city.trim() && interests.length > 0;
+  const valid = gender && interestedIn && avatarUrl && lookingFor && name.trim() && dob && !isUnder18() && city.trim() && interests.length > 0;
 
   const handleSubmit = async () => {
     if (!valid || !firebaseUser) return;
@@ -63,6 +64,7 @@ const Setup = () => {
     try {
       await setDoc(doc(db, "users", firebaseUser.uid), {
         gender,
+        interestedIn,
         lookingFor,
         bio: bio.trim(),
         avatarUrl,
@@ -103,6 +105,21 @@ const Setup = () => {
                   className={`px-5 py-2 rounded-full text-xs font-bold transition-all duration-300 ${gender === g ? "bg-primary text-white shadow-lg shadow-primary/20 scale-105" : "bg-white/5 text-muted-foreground border border-white/10 hover:bg-white/10"}`}
                 >
                   {g}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 block">Show me</label>
+            <div className="flex flex-wrap gap-2">
+              {["Men", "Women", "Everyone"].map(option => (
+                <button 
+                  key={option} 
+                  onClick={() => setInterestedIn(option)} 
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all duration-300 ${interestedIn === option ? "bg-primary text-white shadow-[0_0_15px_rgba(255,26,102,0.4)] border border-primary/50 scale-105" : "bg-white/5 text-muted-foreground border border-white/10 hover:bg-white/10"}`}
+                >
+                  {option}
                 </button>
               ))}
             </div>

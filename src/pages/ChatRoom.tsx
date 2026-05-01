@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { doc, getDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, where, getDocs, Timestamp } from "firebase/firestore";
+import { doc, getDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, where, getDocs, Timestamp, arrayUnion } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth, UserProfile } from "@/contexts/AuthContext";
 import Avatar from "@/components/Avatar";
@@ -133,23 +133,19 @@ const ChatRoom = () => {
   const handleUnmatch = async () => {
     if (!id || !userProfile || !partnerId) return;
     try {
-      // 1. Set all related quests to abandoned
+      // 1. Set all related quests to archived
       const q1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("receiverId", "==", partnerId));
       const q2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("senderId", "==", partnerId));
       const [s1, s2] = await Promise.all([getDocs(q1), getDocs(q2)]);
-      const batchPromises = [...s1.docs, ...s2.docs].map(d => updateDoc(doc(db, "quests", d.id), { status: "abandoned" }));
+      const batchPromises = [...s1.docs, ...s2.docs].map(d => updateDoc(doc(db, "quests", d.id), { status: "archived" }));
       await Promise.all(batchPromises);
 
-      // 2. Delete all messages in the subcollection
-      const msgsQuery = query(collection(db, "chats", id, "messages"));
-      const msgsSnap = await getDocs(msgsQuery);
-      const deleteMsgsPromises = msgsSnap.docs.map(d => deleteDoc(d.ref));
-      await Promise.all(deleteMsgsPromises);
-
-      // 3. Delete the chat document
-      await deleteDoc(doc(db, "chats", id));
+      // 2. Soft Unmatch: Add current user to hiddenBy
+      await updateDoc(doc(db, "chats", id), {
+        hiddenBy: arrayUnion(userProfile.uid)
+      });
       
-      toast("Unmatched successfully");
+      toast("Connection dissolved");
       navigate("/chat", { replace: true });
     } catch (e) {
       console.error("Unmatch error:", e);

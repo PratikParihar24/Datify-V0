@@ -17,6 +17,7 @@ export interface UserProfile {
   lookingFor?: string;
   avatarUrl?: string;
   gender?: string;
+  interestedIn?: string;
   notifications?: boolean;
   dailyMatches?: string[];
   dailyMatchesDate?: string;

@@ -82,11 +82,17 @@ const Home = () => {
       }
 
       // Run algorithm
-      const q = query(
+      let q = query(
         collection(db, "users"),
         where("city", "==", userProfile.city.toLowerCase()),
         where("setupComplete", "==", true)
       );
+
+      if (userProfile.interestedIn === "Men") {
+        q = query(q, where("gender", "==", "Male"));
+      } else if (userProfile.interestedIn === "Women") {
+        q = query(q, where("gender", "==", "Female"));
+      }
       const snap = await getDocs(q);
       const results = snap.docs
         .map(d => d.data() as UserProfile)
