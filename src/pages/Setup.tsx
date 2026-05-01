@@ -1,10 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, updateDoc } from "firebase/firestore";
-import app, { db } from "@/lib/firebase";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 const ALL_INTERESTS = ["Music", "Art", "Gaming", "Travel", "Fitness", "Food", "Books", "Movies"];
 const MALE_AVATARS = [
@@ -28,8 +27,6 @@ const Setup = () => {
   const [interests, setInterests] = useState<string[]>(userProfile?.interests || []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   const presets = gender === "Female" ? [...FEMALE_AVATARS, ...MALE_AVATARS] : [...MALE_AVATARS, ...FEMALE_AVATARS];
@@ -53,28 +50,6 @@ const Setup = () => {
     const m = today.getMonth() - birth.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
     return age < 18;
-  };
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError("File must be less than 2MB");
-      return;
-    }
-    setError("");
-    setUploading(true);
-    try {
-      const storage = getStorage(app);
-      const storageRef = ref(storage, `avatars/${firebaseUser?.uid}/${Date.now()}_${file.name}`);
-      await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(storageRef);
-      setAvatarUrl(url);
-    } catch (err: any) {
-      setError("Upload failed: " + err.message);
-    } finally {
-      setUploading(false);
-    }
   };
 
   const valid = gender && avatarUrl && name.trim() && dob && !isUnder18() && city.trim() && interests.length > 0;
@@ -136,13 +111,6 @@ const Setup = () => {
               </button>
             ))}
           </div>
-          <div className="text-center">
-            <input type="file" accept="image/*" ref={fileInputRef} onChange={handleUpload} className="hidden" />
-            <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="text-xs text-muted-foreground hover:text-primary transition flex items-center justify-center gap-1 mx-auto">
-              {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-              or upload your own
-            </button>
-          </div>
         </div>
 
         <div>
@@ -171,7 +139,7 @@ const Setup = () => {
 
         {error && <p className="text-destructive text-xs text-center">{error}</p>}
 
-        <button onClick={handleSubmit} disabled={!valid || loading || uploading} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2 mt-4">
+        <button onClick={handleSubmit} disabled={!valid || loading} className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2 mt-4">
           {loading && <Loader2 size={16} className="animate-spin" />}
           Continue
         </button>
