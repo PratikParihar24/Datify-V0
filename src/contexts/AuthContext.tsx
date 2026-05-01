@@ -15,6 +15,8 @@ export interface UserProfile {
   blockedUsers: string[];
   bio?: string;
   notifications?: boolean;
+  dailyMatches?: string[];
+  dailyMatchesDate?: string;
   createdAt: any;
 }
 
