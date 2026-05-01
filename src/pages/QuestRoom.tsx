@@ -37,6 +37,11 @@ const QuestRoom = () => {
         if (data.senderDone && data.receiverDone && data.status === "completed") {
           setCelebration(true);
         }
+        if (data.status === "completed" && data.chatUnlocked && data.chatId) {
+          setTimeout(() => {
+            navigate(`/chat/room/${data.chatId}`, { replace: true });
+          }, 3500);
+        }
       }
       setLoading(false);
     });
@@ -68,8 +73,7 @@ const QuestRoom = () => {
     const snap = await getDoc(doc(db, "quests", id));
     const data = snap.data();
     if (data?.senderDone && data?.receiverDone) {
-      await updateDoc(doc(db, "quests", id), { status: "completed", chatUnlocked: true });
-      // Create chat
+      // Create chat first
       const chatRef = await addDoc(collection(db, "chats"), {
         participants: [data.senderId, data.receiverId],
         questId: id,
@@ -77,6 +81,9 @@ const QuestRoom = () => {
         lastMessage: "",
         lastMessageAt: serverTimestamp(),
       });
+      // Store chatId in quest document
+      await updateDoc(doc(db, "quests", id), { status: "completed", chatUnlocked: true, chatId: chatRef.id });
+      
       setChatId(chatRef.id);
       setCelebration(true);
     }
