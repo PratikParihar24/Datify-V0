@@ -26,7 +26,7 @@ const Home = () => {
       try {
         const q = query(
           collection(db, "users"),
-          where("city", "==", userProfile.city),
+          where("city", "==", userProfile.city.toLowerCase()),
           where("setupComplete", "==", true),
         );
         const snap = await getDocs(q);
@@ -65,7 +65,7 @@ const Home = () => {
         <div className="space-y-3">{[1, 2, 3].map(i => <SkeletonCard key={i} />)}</div>
       ) : matches.length === 0 ? (
         <div className="text-center py-20">
-          <p className="text-muted-foreground text-sm">No matches in your area yet</p>
+          <p className="text-muted-foreground text-sm">No matches in your area yet. Try updating your city in profile.</p>
         </div>
       ) : (
         <div className="space-y-3">

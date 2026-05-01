@@ -41,7 +41,7 @@ const Setup = () => {
       await updateDoc(doc(db, "users", firebaseUser.uid), {
         name: name.trim(),
         dob: dob,
-        city: city.trim(),
+        city: city.trim().toLowerCase(),
         interests: interests,
       });
       navigate("/setup/vibe-test");
