@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
@@ -61,7 +61,7 @@ const Setup = () => {
     setError("");
     setLoading(true);
     try {
-      await updateDoc(doc(db, "users", firebaseUser.uid), {
+      await setDoc(doc(db, "users", firebaseUser.uid), {
         gender,
         lookingFor,
         bio: bio.trim(),
@@ -70,7 +70,9 @@ const Setup = () => {
         dob: dob,
         city: city.trim().toLowerCase(),
         interests: interests,
-      });
+        setupComplete: true,
+        vibeComplete: true,
+      }, { merge: true });
       navigate("/setup/vibe-test");
     } catch (e: any) {
       setError(e.message);
