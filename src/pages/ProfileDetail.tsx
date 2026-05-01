@@ -77,27 +77,41 @@ const ProfileDetail = () => {
   }, [id, userProfile]);
 
   const sendQuest = async (type: "music" | "game") => {
-    if (!userProfile || !id) return;
+    if (!userProfile || !id) {
+      console.error("Quest Creation Error: Missing senderId or receiverId");
+      toast.error("Failed to initiate quest: Missing user data");
+      return;
+    }
+    
     setSendingQuest(true);
     try {
-      await addDoc(collection(db, "quests"), {
+      const questPayload = {
         senderId: userProfile.uid,
         receiverId: id,
-        type,
+        type: type,
         status: "pending",
         senderDone: false,
         receiverDone: false,
         senderSong: "",
         receiverSong: "",
         chatUnlocked: false,
+        currentRound: type === "game" ? 1 : null,
+        gameAnswers: type === "game" ? {} : null,
         expiresAt: Timestamp.fromDate(new Date(Date.now() + 48 * 60 * 60 * 1000)),
         createdAt: serverTimestamp(),
-      });
+      };
+
+      await addDoc(collection(db, "quests"), questPayload);
+      
       toast("Quest sent!");
       setShowPanel(false);
       setQuestStatus({ status: "pending", isSender: true });
-    } catch { toast.error("Failed to send quest"); }
-    setSendingQuest(false);
+    } catch (error) {
+      console.error("Quest Creation Error:", error);
+      toast.error("Failed to send quest");
+    } finally {
+      setSendingQuest(false);
+    }
   };
 
   if (loading) return <div className="app-container min-h-screen bg-warm-white"><LoadingSpinner /></div>;
