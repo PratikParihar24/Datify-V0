@@ -133,14 +133,20 @@ const ChatRoom = () => {
   const handleUnmatch = async () => {
     if (!id || !userProfile || !partnerId) return;
     try {
-      // Set all related quests to abandoned
+      // 1. Set all related quests to abandoned
       const q1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("receiverId", "==", partnerId));
       const q2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("senderId", "==", partnerId));
       const [s1, s2] = await Promise.all([getDocs(q1), getDocs(q2)]);
       const batchPromises = [...s1.docs, ...s2.docs].map(d => updateDoc(doc(db, "quests", d.id), { status: "abandoned" }));
       await Promise.all(batchPromises);
 
-      // Delete the chat document
+      // 2. Delete all messages in the subcollection
+      const msgsQuery = query(collection(db, "chats", id, "messages"));
+      const msgsSnap = await getDocs(msgsQuery);
+      const deleteMsgsPromises = msgsSnap.docs.map(d => deleteDoc(d.ref));
+      await Promise.all(deleteMsgsPromises);
+
+      // 3. Delete the chat document
       await deleteDoc(doc(db, "chats", id));
       
       toast("Unmatched successfully");
@@ -239,24 +245,31 @@ const ChatRoom = () => {
       {/* Fixed Input Bar */}
       <div className="input-bar">
         {/* Quest Toolbar */}
-        <div className="flex gap-2 mb-3 px-1">
+        <div className="flex items-center gap-2 mb-3 px-1">
           <button 
             onClick={() => handleQuestInitiate("music")} 
             disabled={isInitiatingQuest} 
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm active:scale-95"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16213E] border border-primary/30 text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm active:scale-95"
           >
             <Music size={14} className="text-primary" /> Music Quest
           </button>
           <button 
             onClick={() => handleQuestInitiate("game")} 
             disabled={isInitiatingQuest} 
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm active:scale-95"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16213E] border border-primary/30 text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm active:scale-95"
           >
             <Gamepad2 size={14} className="text-primary" /> Game Quest
           </button>
         </div>
         
-        <div className="flex items-end gap-2 bg-card border-none rounded-[24px] px-3 py-2 transition">
+        <div 
+          className="flex items-end gap-2 px-3 py-2 transition-all duration-200"
+          style={{ 
+            backgroundColor: "#0F3460", 
+            borderRadius: "24px",
+            border: "1px solid rgba(232, 130, 106, 0.3)"
+          }}
+        >
           <textarea
             ref={textareaRef}
             value={input}
@@ -270,6 +283,7 @@ const ChatRoom = () => {
             placeholder="Type a message..."
             rows={1}
             className="flex-1 px-2 py-1 bg-transparent border-none focus:ring-0 text-sm font-medium resize-none max-h-[120px] outline-none shadow-none"
+            style={{ border: "none", boxShadow: "none", backgroundColor: "transparent" }}
           />
           <button 
             onClick={sendMessage} 
