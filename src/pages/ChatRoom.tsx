@@ -1,14 +1,14 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { doc, getDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, updateDoc, deleteDoc, where, getDocs, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, UserProfile } from "@/contexts/AuthContext";
 import Avatar from "@/components/Avatar";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
 import ConfirmModal from "@/components/ConfirmModal";
 import { toast } from "sonner";
-import { ArrowLeft, Send, MoreVertical, ThumbsUp, ThumbsDown } from "lucide-react";
+import { ArrowLeft, Send, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2 } from "lucide-react";
 
 const ChatRoom = () => {
   const { id } = useParams<{ id: string }>();
@@ -26,6 +26,7 @@ const ChatRoom = () => {
   const [reportDetail, setReportDetail] = useState("");
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackGiven, setFeedbackGiven] = useState(false);
+  const [isInitiatingQuest, setIsInitiatingQuest] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -83,6 +84,50 @@ const ChatRoom = () => {
     });
   };
 
+  const handleQuestInitiate = async (type: "music" | "game") => {
+    if (!userProfile || !partnerId || isInitiatingQuest) return;
+    setIsInitiatingQuest(true);
+    try {
+      // Check for active quest
+      const q1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("receiverId", "==", partnerId), where("status", "==", "active"));
+      const q2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("senderId", "==", partnerId), where("status", "==", "active"));
+      const [s1, s2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+      const active = [...s1.docs, ...s2.docs][0];
+
+      if (active) {
+        navigate(`/quests/active/${active.id}`);
+      } else {
+        const docRef = await addDoc(collection(db, "quests"), {
+          senderId: userProfile.uid,
+          receiverId: partnerId,
+          type,
+          status: "pending",
+          senderDone: false,
+          receiverDone: false,
+          senderSong: "",
+          receiverSong: "",
+          chatUnlocked: true, // Already unlocked if we are in chat
+          expiresAt: Timestamp.fromDate(new Date(Date.now() + 48 * 60 * 60 * 1000)),
+          createdAt: serverTimestamp(),
+          currentRound: type === "game" ? 1 : null,
+          gameAnswers: type === "game" ? {} : null
+        });
+        toast("Quest sent to " + partnerName);
+        // If it's a new quest, wait for them to accept, but for "active" status skip
+        // Actually, in ChatRoom, we might want it to be auto-accepted or just pending.
+        // The prompt says "navigate to active/:id", which implies it should be accepted.
+        // Let's stick to ProfileDetail logic: creates "pending" quest.
+        // But the user said: "Check if there's already an active quest... if yes: navigate... if no: create... navigate"
+        // If I create a "pending" quest, I should probably navigate to a "waiting" state or just stay in chat.
+        // But the prompt says "Navigate to /quests/active/:newQuestId".
+        // Let's make it "active" immediately since they are already connected via chat.
+        await updateDoc(docRef, { status: "active" });
+        navigate(`/quests/active/${docRef.id}`);
+      }
+    } catch { toast.error("Failed to start quest"); }
+    setIsInitiatingQuest(false);
+  };
+
   const handleUnmatch = async () => {
     if (!id) return;
     const snap = await getDoc(doc(db, "chats", id));
@@ -123,9 +168,9 @@ const ChatRoom = () => {
   if (loading) return <div className="app-container min-h-screen bg-warm-white"><LoadingSpinner /></div>;
 
   return (
-    <div className="app-container min-h-screen bg-warm-white flex flex-col">
+    <div className="chat-container bg-warm-white">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card">
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card z-10">
         <button onClick={() => navigate("/chat")} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
         <Avatar src={partnerAvatarUrl} name={partnerName} className="w-8 h-8 text-sm" />
         <span className="font-semibold text-sm flex-1">{partnerName}</span>
@@ -133,9 +178,14 @@ const ChatRoom = () => {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+      <div className="messages-area px-4 py-4 space-y-2">
         {messages.length === 0 && (
-          <p className="text-center text-muted-foreground text-sm py-12">You both survived the quest. Say hi! 👋</p>
+          <div className="text-center py-12 animate-fade-in">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+              <span className="text-3xl">👋</span>
+            </div>
+            <p className="text-muted-foreground text-sm">You both survived the quest. Say hi!</p>
+          </div>
         )}
         {messages.map((m: any) => {
           const mine = m.senderId === userProfile?.uid;
@@ -151,18 +201,28 @@ const ChatRoom = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
-      <div className="px-4 py-3 border-t border-border bg-card">
+      {/* Input & Toolbar */}
+      <div className="input-bar">
+        {/* Quest Toolbar */}
+        <div className="flex gap-2 mb-3 px-1">
+          <button onClick={() => handleQuestInitiate("music")} disabled={isInitiatingQuest} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm">
+            <Music size={14} className="text-primary" /> Music Quest
+          </button>
+          <button onClick={() => handleQuestInitiate("game")} disabled={isInitiatingQuest} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm">
+            <Gamepad2 size={14} className="text-primary" /> Game Quest
+          </button>
+        </div>
+        
         <div className="flex gap-2">
           <input
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === "Enter" && sendMessage()}
             placeholder="Type a message..."
-            className="flex-1 px-4 py-2.5 rounded-full border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="flex-1 px-4 py-3 rounded-2xl border border-border bg-background text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary transition"
           />
-          <button onClick={sendMessage} disabled={!input.trim()} className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-40">
-            <Send size={16} />
+          <button onClick={sendMessage} disabled={!input.trim()} className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-40 shadow-lg shadow-primary/20 transition-transform active:scale-90">
+            <Send size={20} />
           </button>
         </div>
       </div>
