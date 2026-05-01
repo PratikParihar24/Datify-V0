@@ -123,41 +123,79 @@ const Home = () => {
   };
 
   return (
-    <div className="app-container min-h-screen bg-warm-white px-4 pt-6 pb-24">
-      <div className="flex justify-between items-center mb-5">
+    <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-4 pb-28 page-enter">
+      {/* Brand Header */}
+      <header className="flex flex-col items-center mb-10 mt-4">
+        <h1 className="text-4xl font-display gradient-text italic tracking-tighter drop-shadow-[0_0_15px_rgba(255,26,102,0.4)]">
+          Datify
+        </h1>
+        <div className="h-1 w-8 bg-gradient-brand rounded-full mt-1 opacity-50" />
+      </header>
+
+      <div className="flex justify-between items-end mb-6">
         <div>
-          <h1 className="text-xl font-bold">Your top matches today</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Refreshes daily</p>
+          <h2 className="text-2xl font-display italic">Daily Muse</h2>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] mt-1">Curated for you</p>
         </div>
-        <button onClick={handleRefresh} className="p-2 bg-card border border-border rounded-full shadow-sm text-primary transition active:scale-95">
-          <RefreshCw size={16} />
+        <button 
+          onClick={handleRefresh} 
+          className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-primary hover:scale-110 active:scale-95 transition-all shadow-lg glow-pink"
+        >
+          <RefreshCw size={18} />
         </button>
       </div>
 
       {loading ? (
-        <div className="space-y-3">{[1, 2, 3].map(i => <SkeletonCard key={i} />)}</div>
+        <div className="space-y-6">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="swipe-card h-[420px] animate-pulse bg-white/5" />
+          ))}
+        </div>
       ) : matches.length === 0 ? (
-        <div className="text-center py-20">
-          <p className="text-muted-foreground text-sm">No matches in your area yet. Try updating your city in profile.</p>
+        <div className="card-glass text-center py-24">
+          <p className="text-muted-foreground text-sm font-medium">No muses found in your area yet.</p>
+          <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest mt-2">Try expanding your horizon</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="card-glass !p-4 bg-transparent border-none shadow-none space-y-8">
           {matches.map((u, i) => (
-            <button key={u.uid} onClick={() => navigate(`/profile/${u.uid}`)} className="w-full bg-card rounded-xl p-4 shadow-sm flex gap-3 text-left hover:shadow-md transition border border-border">
-              <Avatar src={u.avatarUrl} name={u.name} className="w-14 h-14 min-w-[56px] text-xl" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-semibold text-sm truncate">{u.name}</span>
-                  <span className="text-xs text-muted-foreground">{getAge(u.dob)}</span>
+            <button 
+              key={u.uid} 
+              onClick={() => navigate(`/profile/${u.uid}`)} 
+              className="swipe-card w-full h-[480px] group flex flex-col justify-end text-left shadow-2xl overflow-hidden"
+            >
+              {/* Immersive Photo Background */}
+              <div 
+                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
+                style={{ backgroundImage: `url(${u.avatarUrl || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=600&auto=format&fit=crop"})` }}
+              >
+                <div className="absolute inset-0 gradient-card" />
+              </div>
+
+              {/* Card Content Overlay */}
+              <div className="relative p-8 w-full">
+                <div className="flex justify-between items-end mb-4">
+                  <div>
+                    <h3 className="text-3xl font-display italic text-white drop-shadow-md">
+                      {u.name}, <span className="font-body not-italic text-2xl opacity-80">{getAge(u.dob)}</span>
+                    </h3>
+                    <p className="text-xs text-white/60 font-medium tracking-wide flex items-center gap-2 mt-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary" /> {u.city}
+                    </p>
+                  </div>
+                  <div className="tag-pill !bg-primary !text-white !border-none !px-3 !py-1.5 shadow-xl">
+                    {u.matchPercentage}%
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground mb-1.5">{u.city}</p>
-                <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                  <VibeBadge vibe={u.vibeType} />
+
+                <div className="flex gap-2 flex-wrap mt-4">
+                  <VibeBadge vibe={u.vibeType} className="!bg-white/10 !backdrop-blur-md !border-white/20 !text-white !text-[9px]" />
                   {sharedInterests(u).slice(0, 3).map(si => (
-                    <span key={si} className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{si}</span>
+                    <span key={si} className="tag-pill">
+                      {si}
+                    </span>
                   ))}
                 </div>
-                <p className="text-[11px] font-semibold text-primary">{u.matchPercentage}% compatible</p>
               </div>
             </button>
           ))}

@@ -68,11 +68,16 @@ export default {
           from: { transform: "translateY(20px)", opacity: "0" },
           to: { transform: "translateY(0)", opacity: "1" },
         },
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
       },
       animation: {
         "pulse-heart": "pulse-heart 2s ease-in-out infinite",
         float: "float 3s ease-in-out infinite",
         "slide-up": "slide-up 0.5s ease-out forwards",
+        "fade-in": "fade-in 0.5s ease-out forwards",
       },
     },
   },
