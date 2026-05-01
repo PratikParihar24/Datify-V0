@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ConfirmModal from "@/components/ConfirmModal";
 import Avatar from "@/components/Avatar";
-import { ArrowLeft, Send, Youtube, ChevronRight } from "lucide-react";
+import { ArrowLeft, Send, Youtube, ChevronRight, Music } from "lucide-react";
 import { toast } from "sonner";
 
 const SONG_SUGGESTIONS = [
@@ -55,23 +55,20 @@ const QuestRoom = () => {
           } else if (data.type === "game") {
             const currentRound = data.currentRound || 1;
             const roundData = data.gameAnswers?.[`round${currentRound}`];
-            const myAnswer = isSender ? roundData?.senderAnswer : roundData?.receiverAnswer;
+            const myAnswer = data.senderId === userProfile.uid ? roundData?.senderAnswer : roundData?.receiverAnswer;
             setSubmitted(!!myAnswer);
 
-            // Handle round resolution
             if (roundData?.senderAnswer && roundData?.receiverAnswer && !roundResult) {
               const matched = roundData.senderAnswer === roundData.receiverAnswer;
               setRoundResult({ matched, sender: roundData.senderAnswer, receiver: roundData.receiverAnswer });
               
-              // Auto advance or complete
               setTimeout(async () => {
                 if (currentRound < 5) {
                   await updateDoc(doc(db, "quests", id), { currentRound: currentRound + 1 });
                   setRoundResult(null);
                   setSubmitted(false);
                 } else {
-                  // End game
-                  if (isSender && data.status !== "completed") {
+                  if (data.senderId === userProfile.uid && data.status !== "completed") {
                     completeQuest(id, data);
                   }
                 }
@@ -88,11 +85,16 @@ const QuestRoom = () => {
             navigate(`/chat/room/${data.chatId}`, { replace: true });
           }, 4500);
         }
+      } else {
+        setQuest(null);
       }
+      setLoading(false);
+    }, (error) => {
+      console.error("QuestRoom Error:", error);
       setLoading(false);
     });
     return unsub;
-  }, [id, userProfile, isSender, roundResult]);
+  }, [id, userProfile, roundResult]);
 
   useEffect(() => {
     if (!quest || !userProfile) return;
@@ -127,7 +129,7 @@ const QuestRoom = () => {
   const handleMusicSubmit = async () => {
     if (!songInput.trim() || !id || !userProfile) return;
     const update: any = {};
-    if (isSender) {
+    if (quest?.senderId === userProfile.uid) {
       update.senderDone = true;
       update.senderSong = songInput.trim();
     } else {
@@ -146,10 +148,10 @@ const QuestRoom = () => {
 
   const handleGameAnswer = async (answer: string) => {
     if (!id || !userProfile || submitted) return;
-    const currentRound = quest.currentRound || 1;
+    const currentRound = quest?.currentRound || 1;
     const roundKey = `round${currentRound}`;
     const update: any = {};
-    if (isSender) {
+    if (quest?.senderId === userProfile.uid) {
       update[`gameAnswers.${roundKey}.senderAnswer`] = answer;
     } else {
       update[`gameAnswers.${roundKey}.receiverAnswer`] = answer;
@@ -172,161 +174,169 @@ const QuestRoom = () => {
       size: Math.random() * 8 + 6,
     })), []);
 
-  if (loading) return <div className="app-container min-h-screen bg-warm-white"><LoadingSpinner /></div>;
-  if (!quest) return <div className="app-container min-h-screen bg-warm-white flex items-center justify-center text-muted-foreground">Quest not found</div>;
-
-  if (celebration) {
-    return (
-      <div className="app-container min-h-screen bg-warm-white flex flex-col items-center justify-center px-6 relative overflow-hidden">
-        {confettiPieces.map((p, i) => (
-          <div key={i} className={`confetti-piece ${p.bg} rounded-sm`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
-        ))}
-        <div className="text-center animate-fade-in z-10 w-full max-w-sm">
-          <h1 className="text-3xl font-black mb-2 text-primary tracking-tighter">🎉 QUEST COMPLETE!</h1>
-          <p className="text-muted-foreground text-sm mb-8">You've unlocked the chat!</p>
-          
-          {quest.type === "music" && (
-            <div className="space-y-4 mb-8">
-              <div className="bg-card border border-border rounded-2xl p-4 text-left shadow-sm">
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Your song</p>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-bold text-sm truncate">{isSender ? quest.senderSong : quest.receiverSong}</p>
-                  <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(isSender ? quest.senderSong : quest.receiverSong)}`} target="_blank" rel="noreferrer" className="p-2 bg-red-600 text-white rounded-full hover:scale-110 transition shrink-0">
-                    <Youtube size={16} />
-                  </a>
-                </div>
-              </div>
-              <div className="bg-card border border-border rounded-2xl p-4 text-left shadow-sm">
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Their song</p>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-bold text-sm truncate">{isSender ? quest.receiverSong : quest.senderSong}</p>
-                  <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(isSender ? quest.receiverSong : quest.senderSong)}`} target="_blank" rel="noreferrer" className="p-2 bg-red-600 text-white rounded-full hover:scale-110 transition shrink-0">
-                    <Youtube size={16} />
-                  </a>
-                </div>
-              </div>
-              <p className="text-xs text-primary font-semibold text-center italic">Listen to each other's songs!</p>
-            </div>
-          )}
-
-          {quest.type === "game" && (
-            <div className="bg-card border border-border rounded-2xl p-6 mb-8 shadow-sm">
-              <p className="text-sm font-medium mb-2">Great job playing together!</p>
-              <p className="text-xs text-muted-foreground">Now head to the chat to discuss your choices.</p>
-            </div>
-          )}
-
-          <p className="text-primary font-black text-xl mb-6 animate-bounce tracking-tight italic">💬 CHAT UNLOCKED!</p>
-          <button onClick={() => chatId && navigate(`/chat/room/${chatId}`)} disabled={!chatId} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm disabled:opacity-50 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 uppercase tracking-wider">
-            Go to Chat <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="app-container min-h-screen bg-warm-white px-6 pt-4 pb-8 flex flex-col">
+      {/* TopBar - Always Visible */}
       <div className="flex items-center gap-3 mb-8">
-        <button onClick={() => navigate("/quests")} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
-        <Avatar src={partnerAvatarUrl} name={partnerName} className="w-8 h-8 text-sm" />
-        <h2 className="font-bold text-sm tracking-tight">{partnerName}</h2>
+        <button onClick={() => navigate("/quests")} className="p-2 -ml-2 text-muted-foreground hover:text-primary transition"><ArrowLeft size={20} /></button>
+        <Avatar src={partnerAvatarUrl} name={partnerName || "..."} className="w-8 h-8 text-sm" />
+        <h2 className="font-bold text-sm tracking-tight">{partnerName || "Partner"}</h2>
       </div>
 
-      <div className="flex-1">
-        {quest.type === "music" ? (
-          <div className="bg-card rounded-3xl p-8 shadow-xl border border-border animate-slide-up">
-            <p className="text-[10px] text-primary font-black mb-2 uppercase tracking-[0.2em]">Music Share Quest</p>
-            <h3 className="text-2xl font-black mb-6 leading-tight tracking-tight">Share a song that describes your mood</h3>
-
-            {!submitted ? (
-              <div className="space-y-6">
-                <div className="space-y-4">
-                  <input
-                    value={songInput}
-                    onChange={e => setSongInput(e.target.value)}
-                    placeholder="Song name + artist"
-                    className="w-full px-5 py-4 rounded-2xl border-2 border-border bg-background text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary transition"
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    {SONG_SUGGESTIONS.map(s => (
-                      <button key={s} onClick={() => setSongInput(s)} className="px-3 py-1.5 rounded-full bg-muted text-[10px] font-bold text-muted-foreground hover:bg-primary/10 hover:text-primary transition uppercase tracking-wider border border-transparent hover:border-primary/20">
-                        {s.split(" - ")[0]}
-                      </button>
-                    ))}
+      <div className="flex-1 flex flex-col">
+        {loading ? (
+          <div className="flex-1 flex items-center justify-center">
+            <LoadingSpinner />
+          </div>
+        ) : !quest ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center animate-fade-in">
+             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+               <span className="text-2xl">❓</span>
+             </div>
+             <p className="font-bold text-sm text-muted-foreground">Quest data unavailable</p>
+             <p className="text-xs text-muted-foreground/60 mt-1">This quest may have been expired or deleted.</p>
+          </div>
+        ) : celebration ? (
+          <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+            {confettiPieces.map((p, i) => (
+              <div key={i} className={`confetti-piece ${p.bg} rounded-sm`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
+            ))}
+            <div className="text-center animate-fade-in z-10 w-full max-w-sm">
+              <h1 className="text-3xl font-black mb-2 text-primary tracking-tighter italic uppercase">🎉 Quest Complete!</h1>
+              <p className="text-muted-foreground text-sm mb-8 font-medium">You've unlocked the chat!</p>
+              
+              {quest?.type === "music" && (
+                <div className="space-y-4 mb-8">
+                  <div className="bg-card border border-border rounded-2xl p-4 text-left shadow-sm">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Your song</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-bold text-sm truncate">{quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong}</p>
+                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong)}`} target="_blank" rel="noreferrer" className="p-2 bg-red-600 text-white rounded-full hover:scale-110 transition shrink-0">
+                        <Youtube size={16} />
+                      </a>
+                    </div>
+                  </div>
+                  <div className="bg-card border border-border rounded-2xl p-4 text-left shadow-sm">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Their song</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-bold text-sm truncate">{quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong}</p>
+                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong)}`} target="_blank" rel="noreferrer" className="p-2 bg-red-600 text-white rounded-full hover:scale-110 transition shrink-0">
+                        <Youtube size={16} />
+                      </a>
+                    </div>
                   </div>
                 </div>
-                <button onClick={handleMusicSubmit} disabled={!songInput.trim()} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg shadow-primary/20 uppercase tracking-widest">
-                  <Send size={18} /> Submit Song
-                </button>
-              </div>
-            ) : (
-              <div className="text-center py-12 animate-fade-in bg-muted/30 rounded-2xl border-2 border-dashed border-border">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
-                  <Music className="text-primary" size={32} />
+              )}
+
+              {quest?.type === "game" && (
+                <div className="bg-card border border-border rounded-2xl p-6 mb-8 shadow-sm">
+                  <p className="text-sm font-bold mb-2 uppercase tracking-tight italic">Victory! 🏆</p>
+                  <p className="text-xs text-muted-foreground">The mini-game is over. Head to the chat to discuss your results!</p>
                 </div>
-                <p className="font-bold text-sm mb-1">Song submitted!</p>
-                <p className="text-xs text-muted-foreground">Waiting for {partnerName}...</p>
-              </div>
-            )}
+              )}
+
+              <p className="text-primary font-black text-xl mb-6 animate-bounce tracking-tight italic">💬 CHAT UNLOCKED!</p>
+              <button onClick={() => (chatId || quest?.chatId) && navigate(`/chat/room/${chatId || quest?.chatId}`)} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm shadow-lg shadow-primary/20 flex items-center justify-center gap-2 uppercase tracking-wider">
+                Go to Chat <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="bg-card rounded-3xl p-8 shadow-xl border border-border animate-slide-up min-h-[400px] flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <p className="text-[10px] text-primary font-black uppercase tracking-[0.2em]">Mini Game Quest</p>
-              <span className="text-[10px] font-black px-2 py-1 bg-primary/10 text-primary rounded-md uppercase tracking-wider">Round {quest.currentRound || 1}/5</span>
-            </div>
-            
-            <div className="flex-1 flex flex-col justify-center">
-              {roundResult ? (
-                <div className="text-center animate-scale-in">
-                  <p className={`text-2xl font-black mb-4 tracking-tighter ${roundResult.matched ? "text-primary" : "text-purple-500"}`}>
-                    {roundResult.matched ? "YOU THINK ALIKE! 🎉" : "OPPOSITES ATTRACT! ✨"}
-                  </p>
-                  <div className="flex justify-center items-center gap-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                    <div className="text-center">
-                      <p className="mb-1 opacity-50">You</p>
-                      <p className="px-3 py-2 bg-muted rounded-xl">{isSender ? roundResult.sender : roundResult.receiver}</p>
-                    </div>
-                    <div className="pt-4">VS</div>
-                    <div className="text-center">
-                      <p className="mb-1 opacity-50">{partnerName}</p>
-                      <p className="px-3 py-2 bg-muted rounded-xl">{isSender ? roundResult.receiver : roundResult.sender}</p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <h3 className="text-2xl font-black mb-8 leading-tight tracking-tight text-center">
-                    {WYR_QUESTIONS[(quest.currentRound || 1) - 1].q}
-                  </h3>
+          <div className="flex-1 animate-fade-in">
+            {quest?.type === "music" ? (
+              <div className="bg-card rounded-3xl p-8 shadow-xl border border-border animate-slide-up">
+                <p className="text-[10px] text-primary font-black mb-2 uppercase tracking-[0.2em]">Music Share Quest</p>
+                <h3 className="text-2xl font-black mb-6 leading-tight tracking-tight italic">Share a song that describes your mood</h3>
 
-                  {!submitted ? (
-                    <div className="grid grid-cols-1 gap-4">
-                      <button onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest.currentRound || 1) - 1].a)} className="w-full p-6 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition text-sm font-bold shadow-sm active:scale-95">
-                        {WYR_QUESTIONS[(quest.currentRound || 1) - 1].a}
-                      </button>
-                      <button onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest.currentRound || 1) - 1].b)} className="w-full p-6 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition text-sm font-bold shadow-sm active:scale-95">
-                        {WYR_QUESTIONS[(quest.currentRound || 1) - 1].b}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="text-center py-8">
-                      <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-full text-[10px] font-black uppercase tracking-widest animate-pulse">
-                        <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
-                        Waiting for {partnerName}
+                {!submitted ? (
+                  <div className="space-y-6">
+                    <div className="space-y-4">
+                      <input
+                        value={songInput}
+                        onChange={e => setSongInput(e.target.value)}
+                        placeholder="Song name + artist"
+                        className="w-full px-5 py-4 rounded-2xl border-2 border-border bg-background text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary transition"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        {SONG_SUGGESTIONS.map(s => (
+                          <button key={s} onClick={() => setSongInput(s)} className="px-3 py-1.5 rounded-full bg-muted text-[10px] font-bold text-muted-foreground hover:bg-primary/10 hover:text-primary transition uppercase tracking-wider border border-transparent hover:border-primary/20">
+                            {s.split(" - ")[0]}
+                          </button>
+                        ))}
                       </div>
                     </div>
+                    <button onClick={handleMusicSubmit} disabled={!songInput.trim()} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg shadow-primary/20 uppercase tracking-widest">
+                      <Send size={18} /> Submit Song
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-center py-12 bg-muted/30 rounded-2xl border-2 border-dashed border-border">
+                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
+                      <Music className="text-primary" size={32} />
+                    </div>
+                    <p className="font-bold text-sm mb-1">Song submitted!</p>
+                    <p className="text-xs text-muted-foreground">Waiting for {partnerName || "partner"}...</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-card rounded-3xl p-8 shadow-xl border border-border animate-slide-up min-h-[400px] flex flex-col">
+                <div className="flex justify-between items-center mb-6">
+                  <p className="text-[10px] text-primary font-black uppercase tracking-[0.2em]">Mini Game Quest</p>
+                  <span className="text-[10px] font-black px-2 py-1 bg-primary/10 text-primary rounded-md uppercase tracking-wider">Round {quest?.currentRound || 1}/5</span>
+                </div>
+                
+                <div className="flex-1 flex flex-col justify-center">
+                  {roundResult ? (
+                    <div className="text-center animate-scale-in">
+                      <p className={`text-2xl font-black mb-4 tracking-tighter italic ${roundResult.matched ? "text-primary" : "text-purple-500"}`}>
+                        {roundResult.matched ? "YOU THINK ALIKE! 🎉" : "OPPOSITES ATTRACT! ✨"}
+                      </p>
+                      <div className="flex justify-center items-center gap-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                        <div className="text-center">
+                          <p className="mb-1 opacity-50">You</p>
+                          <p className="px-3 py-2 bg-muted rounded-xl">{quest?.senderId === userProfile?.uid ? roundResult.sender : roundResult.receiver}</p>
+                        </div>
+                        <div className="pt-4">VS</div>
+                        <div className="text-center">
+                          <p className="mb-1 opacity-50">{partnerName || "Partner"}</p>
+                          <p className="px-3 py-2 bg-muted rounded-xl">{quest?.senderId === userProfile?.uid ? roundResult.receiver : roundResult.sender}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="text-2xl font-black mb-8 leading-tight tracking-tight text-center italic">
+                        {WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.q}
+                      </h3>
+
+                      {!submitted ? (
+                        <div className="grid grid-cols-1 gap-4">
+                          <button onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.a)} className="w-full p-6 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition text-sm font-bold shadow-sm active:scale-95">
+                            {WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.a}
+                          </button>
+                          <button onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.b)} className="w-full p-6 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition text-sm font-bold shadow-sm active:scale-95">
+                            {WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.b}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8">
+                          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-full text-[10px] font-black uppercase tracking-widest animate-pulse">
+                            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
+                            Waiting for {partnerName || "partner"}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
-              )}
+                </div>
+              </div>
+            )}
+            <div className="mt-8">
+              <button onClick={() => setShowQuit(true)} className="w-full text-center text-xs text-muted-foreground font-bold uppercase tracking-widest hover:text-destructive transition">Quit quest</button>
             </div>
           </div>
         )}
-      </div>
-
-      <div className="mt-8">
-        <button onClick={() => setShowQuit(true)} className="w-full text-center text-xs text-muted-foreground font-bold uppercase tracking-widest hover:text-destructive transition">Quit quest</button>
       </div>
 
       <ConfirmModal open={showQuit} title="Quit Quest?" message="You'll lose progress on this quest." confirmLabel="Quit" danger onConfirm={handleQuit} onCancel={() => setShowQuit(false)} />
