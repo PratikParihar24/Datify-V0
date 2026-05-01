@@ -217,55 +217,64 @@ const QuestRoom = () => {
              <p className="text-[10px] uppercase tracking-widest leading-relaxed max-w-[200px]">This journey has been dissolved or lost to time.</p>
           </div>
         ) : celebration ? (
-          <div className="flex-1 flex flex-col items-center justify-center relative">
+          <div className="flex-1 flex flex-col items-center justify-center relative p-4">
             {confettiPieces.map((p, i) => (
-              <div key={i} className={`confetti-piece ${p.bg} rounded-full blur-[1px]`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
+              <div key={i} className={`confetti-piece ${p.bg} rounded-full blur-[2px] opacity-60`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
             ))}
-            <div className="text-center animate-fade-in z-10 w-full max-w-sm">
-              <div className="mb-8 relative inline-block">
-                <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
-                <h1 className="relative text-5xl font-display italic text-white drop-shadow-[0_0_20px_rgba(255,26,102,0.4)]">
-                  {quest?.isReplay ? "Encore!" : "Victory!"}
-                </h1>
+            
+            <div className="card-glass w-full max-w-md !p-10 text-center animate-fade-in relative z-10 shadow-[0_0_50px_rgba(255,26,102,0.1)] border-white/10">
+              <div className="mb-10 relative inline-block">
+                <div className="absolute inset-0 bg-primary/30 rounded-full blur-3xl animate-pulse" />
+                <Avatar 
+                  src={partnerAvatarUrl} 
+                  name={partnerName || "..."} 
+                  className="relative w-28 h-28 border-4 border-white/10 shadow-2xl glow-pink transition-transform duration-700 hover:scale-110" 
+                />
               </div>
+
+              <h1 className="text-4xl font-display italic text-white mb-4 drop-shadow-[0_0_20px_rgba(255,26,102,0.4)] tracking-tight">
+                {quest?.isReplay ? "Encore Victory!" : "Quest Completed!"}
+              </h1>
               
-              <p className="text-[10px] text-white/40 uppercase tracking-[0.3em] font-bold mb-10">
-                {quest?.isReplay ? "Connection deepened through challenge" : "A new sanctuary has been unlocked"}
+              <p className="text-[10px] text-white/40 uppercase tracking-[0.4em] font-black mb-10">
+                {quest?.isReplay ? "A shared rhythm continues" : "A new sanctuary has been opened"}
               </p>
               
               {quest?.type === "music" && (
-                <div className="space-y-4 mb-10">
-                  <div className="card-glass !bg-white/[0.03] !border-white/5 !p-5 text-left group">
-                    <p className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mb-2">Your Soul Song</p>
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="font-medium text-white truncate text-sm italic">"{quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong}"</p>
-                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong)}`} target="_blank" rel="noreferrer" className="w-10 h-10 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-500">
-                        <Youtube size={18} />
-                      </a>
+                <div className="space-y-3 mb-10">
+                  <div className="px-6 py-4 rounded-2xl bg-white/[0.03] border border-white/5 text-left flex items-center justify-between group hover:bg-white/[0.05] transition-all">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[8px] font-bold text-primary uppercase tracking-widest mb-1">Your Song</p>
+                      <p className="font-medium text-white truncate text-xs italic">"{quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong}"</p>
                     </div>
+                    <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong)}`} target="_blank" rel="noreferrer" className="w-8 h-8 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-300">
+                      <Youtube size={14} />
+                    </a>
                   </div>
-                  <div className="card-glass !bg-white/[0.03] !border-white/5 !p-5 text-left group">
-                    <p className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mb-2">Their Echo</p>
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="font-medium text-white truncate text-sm italic">"{quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong}"</p>
-                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong)}`} target="_blank" rel="noreferrer" className="w-10 h-10 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-500">
-                        <Youtube size={18} />
-                      </a>
+                  <div className="px-6 py-4 rounded-2xl bg-white/[0.03] border border-white/5 text-left flex items-center justify-between group hover:bg-white/[0.05] transition-all">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[8px] font-bold text-primary uppercase tracking-widest mb-1">Their Echo</p>
+                      <p className="font-medium text-white truncate text-xs italic">"{quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong}"</p>
                     </div>
+                    <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong)}`} target="_blank" rel="noreferrer" className="w-8 h-8 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-300">
+                      <Youtube size={14} />
+                    </a>
                   </div>
                 </div>
               )}
 
               {quest?.type === "game" && (
-                <div className="card-glass !bg-gradient-to-br from-white/[0.03] to-transparent !border-primary/20 p-8 mb-10 group">
-                  <Trophy size={40} className="text-primary mx-auto mb-4 group-hover:scale-110 transition-transform" />
-                  <p className="text-sm text-white/80 italic leading-relaxed">"In the arena of vibes, you both emerged victorious. Let the conversation reflect your triumph."</p>
+                <div className="bg-gradient-dark border border-white/5 p-8 rounded-3xl mb-10 group hover:border-primary/20 transition-all">
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-primary/20 shadow-inner">
+                    <ChevronRight size={32} className="text-primary rotate-[-45deg]" />
+                  </div>
+                  <p className="text-sm text-white/80 italic leading-relaxed font-medium">"Two souls, one vision. The arena is silent, the connection is loud."</p>
                 </div>
               )}
 
               <button 
                 onClick={() => (chatId || quest?.chatId) && navigate(`/chat/room/${chatId || quest?.chatId}`)} 
-                className="w-full py-5 bg-primary rounded-2xl text-white font-bold text-sm shadow-2xl active:scale-95 group flex items-center justify-center gap-3"
+                className="btn-primary w-full py-5 flex items-center justify-center gap-3 shadow-2xl active:scale-95 group tracking-widest"
               >
                 {quest?.isReplay ? "Return to Sanctuary" : "Enter the Chat"} <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
               </button>

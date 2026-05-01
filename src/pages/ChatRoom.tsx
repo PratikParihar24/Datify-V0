@@ -91,6 +91,7 @@ const ChatRoom = () => {
     await updateDoc(doc(db, "chats", id), {
       lastMessage: text,
       lastMessageAt: serverTimestamp(),
+      lastMessageSenderId: firebaseUser.uid,
     });
   };
 

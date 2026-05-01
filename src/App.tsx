@@ -47,9 +47,12 @@ const AuthenticatedGuard = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+import NotificationManager from "@/components/NotificationManager";
+
 const AppRoutes = () => {
   return (
     <>
+      <NotificationManager />
       <Routes>
         <Route path="/" element={<Splash />} />
         <Route path="/auth" element={<Auth />} />

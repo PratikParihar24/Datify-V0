@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ConfirmModal from "@/components/ConfirmModal";
 import Avatar from "@/components/Avatar";
-import { Music, Gamepad2, ExternalLink } from "lucide-react";
+import { Music, Gamepad2, ExternalLink, ChevronRight, Trash2, X } from "lucide-react";
 
 const Quests = () => {
   const { userProfile } = useAuth();
@@ -129,21 +129,21 @@ const Quests = () => {
       <div className="flex bg-white/[0.03] border border-white/5 rounded-2xl p-1.5 mb-8 shadow-inner">
         <button 
           onClick={() => setTab("pending")} 
-          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "pending" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
+          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 relative ${tab === "pending" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
         >
-          Pending {pendingQuests.length > 0 && `(${pendingQuests.length})`}
+          Pending {pendingQuests.length > 0 && <span className="ml-1 opacity-60">({pendingQuests.length})</span>}
         </button>
         <button 
           onClick={() => setTab("active")} 
-          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "active" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
+          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 relative ${tab === "active" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
         >
-          Active
+          Active {activeQuests.length > 0 && <span className="ml-1 opacity-60">({activeQuests.length})</span>}
         </button>
         <button 
           onClick={() => setTab("completed")} 
-          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "completed" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
+          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 relative ${tab === "completed" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
         >
-          History
+          History {completedQuests.length > 0 && <span className="ml-1 opacity-60">({completedQuests.length})</span>}
         </button>
       </div>
 
@@ -168,14 +168,23 @@ const Quests = () => {
                     </div>
                     {!q.isReceiver && <span className="text-[9px] font-black uppercase text-white/20 border border-white/10 px-2 py-1 rounded-md tracking-widest">Sent</span>}
                   </div>
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-3">
                     {q.isReceiver ? (
                       <>
                         <button onClick={() => setDeclineId(q.id)} className="flex-1 py-3 rounded-xl border border-white/5 bg-white/5 text-[10px] font-bold uppercase tracking-widest text-white/40 hover:bg-red-500/10 hover:text-red-500 transition-all">Decline</button>
                         <button onClick={() => accept(q.id)} className="btn-primary flex-1 !py-3 text-[10px] tracking-widest">Accept</button>
                       </>
                     ) : (
-                      <button onClick={() => cancelQuest(q.id)} className="w-full py-3 rounded-xl border border-white/5 bg-white/5 text-[10px] font-bold uppercase tracking-widest text-white/40 hover:bg-red-500/10 hover:text-red-500 transition-all">Recall Invitation</button>
+                      <div className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.02] border border-white/5">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Waiting for Resonance</span>
+                        <button 
+                          onClick={() => cancelQuest(q.id)} 
+                          className="p-2 rounded-lg text-white/20 hover:text-red-500 hover:bg-red-500/10 transition-all group"
+                          title="Cancel Invitation"
+                        >
+                          <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

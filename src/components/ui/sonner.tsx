@@ -5,15 +5,17 @@ type ToasterProps = React.ComponentProps<typeof Sonner>;
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      theme="light"
+      theme="dark"
+      position="top-center"
       className="toaster group"
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+            "group toast group-[.toaster]:bg-[#0d0008]/90 group-[.toaster]:backdrop-blur-xl group-[.toaster]:text-white group-[.toaster]:border-white/10 group-[.toaster]:shadow-[0_0_30px_rgba(255,26,102,0.2)] rounded-3xl p-6",
+          description: "group-[.toast]:text-white/40 text-[10px] uppercase tracking-widest font-bold mt-1",
+          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-white font-bold rounded-xl px-4",
+          cancelButton: "group-[.toast]:bg-white/5 group-[.toast]:text-white/40",
+          title: "text-primary font-display italic text-lg",
         },
       }}
       {...props}
