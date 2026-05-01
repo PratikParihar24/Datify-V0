@@ -82,9 +82,14 @@ const Quests = () => {
 
   const decline = async () => {
     if (!declineId) return;
-    await updateDoc(doc(db, "quests", declineId), { status: "declined" });
-    setDeclineId(null);
-    fetchQuests();
+    try {
+      await deleteDoc(doc(db, "quests", declineId));
+      toast("Quest declined");
+      setDeclineId(null);
+      fetchQuests();
+    } catch {
+      toast.error("Failed to decline quest");
+    }
   };
 
   const cancelQuest = async (questId: string) => {
@@ -111,114 +116,155 @@ const Quests = () => {
     return ts.toDate().toLocaleDateString([], { month: "short", day: "numeric" });
   };
 
-  return (
-    <div className="app-container min-h-screen bg-warm-white px-4 pt-6 pb-24">
-      <h1 className="text-2xl font-bold mb-5">Quests</h1>
+  if (loading) return <div className="app-container min-h-screen bg-[#0d0008]"><LoadingSpinner /></div>;
 
-      <div className="flex bg-muted rounded-xl p-1 mb-5">
-        <button onClick={() => setTab("pending")} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition ${tab === "pending" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
-          Pending{pendingQuests.length > 0 && ` (${pendingQuests.length})`}
-        </button>
-        <button onClick={() => setTab("active")} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition ${tab === "active" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Active</button>
-        <button onClick={() => setTab("completed")} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition ${tab === "completed" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Completed</button>
+  return (
+    <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-8 pb-32 page-enter">
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-display italic text-white">Quests</h1>
+        <div className="w-10 h-1 bg-gradient-brand rounded-full opacity-40" />
       </div>
 
-      {loading ? <LoadingSpinner /> : (
-        <>
-          {tab === "pending" && (
-            pendingQuests.length === 0 ? (
-              <p className="text-center text-muted-foreground text-sm py-16">No new quest requests</p>
-            ) : (
-              <div className="space-y-3">
-                {pendingQuests.map(q => (
-                  <div key={q.id} className="bg-card rounded-xl p-4 shadow-sm border border-border">
-                    <div className="flex items-center gap-3 mb-3">
-                      <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-10 h-10 text-base" />
+      {/* Premium Tabs */}
+      <div className="flex bg-white/[0.03] border border-white/5 rounded-2xl p-1.5 mb-8 shadow-inner">
+        <button 
+          onClick={() => setTab("pending")} 
+          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "pending" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
+        >
+          Pending {pendingQuests.length > 0 && `(${pendingQuests.length})`}
+        </button>
+        <button 
+          onClick={() => setTab("active")} 
+          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "active" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
+        >
+          Active
+        </button>
+        <button 
+          onClick={() => setTab("completed")} 
+          className={`flex-1 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${tab === "completed" ? "bg-gradient-brand text-white shadow-lg" : "text-white/40 hover:text-white/60"}`}
+        >
+          History
+        </button>
+      </div>
+
+      <div className="space-y-6">
+        {tab === "pending" && (
+          pendingQuests.length === 0 ? (
+            <div className="text-center py-24 opacity-40">
+              <p className="text-sm font-display italic">The heralds are silent.</p>
+              <p className="text-[10px] uppercase tracking-widest mt-2">No pending invitations</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {pendingQuests.map(q => (
+                <div key={q.id} className="card-glass !bg-white/[0.03] !border-white/5 !p-6 shadow-2xl animate-slide-up">
+                  <div className="flex items-center gap-4 mb-6">
+                    <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-12 h-12 border border-white/10" />
+                    <div className="flex-1">
+                      <p className="font-display italic text-white text-lg">{q.partnerName}</p>
+                      <span className="flex items-center gap-2 text-[10px] text-primary font-bold uppercase tracking-widest mt-1">
+                        {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
+                      </span>
+                    </div>
+                    {!q.isReceiver && <span className="text-[9px] font-black uppercase text-white/20 border border-white/10 px-2 py-1 rounded-md tracking-widest">Sent</span>}
+                  </div>
+                  <div className="flex gap-3">
+                    {q.isReceiver ? (
+                      <>
+                        <button onClick={() => setDeclineId(q.id)} className="flex-1 py-3 rounded-xl border border-white/5 bg-white/5 text-[10px] font-bold uppercase tracking-widest text-white/40 hover:bg-red-500/10 hover:text-red-500 transition-all">Decline</button>
+                        <button onClick={() => accept(q.id)} className="btn-primary flex-1 !py-3 text-[10px] tracking-widest">Accept</button>
+                      </>
+                    ) : (
+                      <button onClick={() => cancelQuest(q.id)} className="w-full py-3 rounded-xl border border-white/5 bg-white/5 text-[10px] font-bold uppercase tracking-widest text-white/40 hover:bg-red-500/10 hover:text-red-500 transition-all">Recall Invitation</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        )}
+
+        {tab === "active" && (
+          activeQuests.length === 0 ? (
+            <div className="text-center py-24 opacity-40">
+              <p className="text-sm font-display italic">No active journeys.</p>
+              <p className="text-[10px] uppercase tracking-widest mt-2">Start a quest from a profile</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {activeQuests.map(q => (
+                <button 
+                  key={q.id} 
+                  onClick={() => !q.expired && navigate(`/quests/active/${q.id}`)} 
+                  className="card-glass !bg-white/[0.03] !border-white/5 !p-6 w-full text-left group hover:border-primary/30 transition-all duration-500 shadow-2xl animate-slide-up"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-12 h-12 border border-white/10 group-hover:scale-105 transition-transform" />
                       <div>
-                        <p className="font-semibold text-sm">{q.partnerName}</p>
-                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <p className="font-display italic text-white text-lg group-hover:text-primary transition-colors">{q.partnerName}</p>
+                        <span className="flex items-center gap-2 text-[10px] text-white/40 font-bold uppercase tracking-widest mt-1">
                           {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
                         </span>
                       </div>
-                      {!q.isReceiver && <span className="ml-auto text-[10px] font-bold uppercase text-primary/60 bg-primary/5 px-2 py-0.5 rounded">Sent</span>}
                     </div>
-                    <div className="flex gap-2">
-                      {q.isReceiver ? (
-                        <>
-                          <button onClick={() => setDeclineId(q.id)} className="flex-1 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition">Decline</button>
-                          <button onClick={() => accept(q.id)} className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition">Accept</button>
-                        </>
-                      ) : (
-                        <button onClick={() => cancelQuest(q.id)} className="flex-1 py-2 rounded-lg border border-border text-sm font-medium text-destructive hover:bg-destructive/10 transition">Cancel Request</button>
-                      )}
+                    <div className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${q.expired ? "bg-red-500/10 text-red-500" : "bg-primary/10 text-primary shadow-[0_0_15px_rgba(255,26,102,0.1)] animate-pulse"}`}>
+                      {q.expired ? "Expired" : getTimeLeft(q.expiresAt)}
                     </div>
                   </div>
-                ))}
-              </div>
-            )
-          )}
+                </button>
+              ))}
+            </div>
+          )
+        )}
 
-          {tab === "active" && (
-            activeQuests.length === 0 ? (
-              <p className="text-center text-muted-foreground text-sm py-16">No active quests yet</p>
-            ) : (
-              <div className="space-y-3">
-                {activeQuests.map(q => (
-                  <button key={q.id} onClick={() => !q.expired && navigate(`/quests/active/${q.id}`)} className="w-full bg-card rounded-xl p-4 shadow-sm text-left border border-border hover:shadow-md transition">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-10 h-10 text-base" />
-                        <div>
-                          <p className="font-semibold text-sm">{q.partnerName}</p>
-                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
-                          </span>
-                        </div>
+        {tab === "history" && (
+          completedQuests.length === 0 ? (
+            <div className="text-center py-24 opacity-40">
+              <p className="text-sm font-display italic">No echoes of the past.</p>
+              <p className="text-[10px] uppercase tracking-widest mt-2">Complete a quest to see it here</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {completedQuests.map(q => (
+                <div key={q.id} className="card-glass !bg-white/[0.02] !border-white/5 !p-6 shadow-2xl animate-slide-up">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-4">
+                      <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-12 h-12 border border-white/10" />
+                      <div>
+                        <p className="font-display italic text-white text-lg">{q.partnerName}</p>
+                        <span className="flex items-center gap-2 text-[10px] text-white/40 font-bold uppercase tracking-widest mt-1">
+                          {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
+                        </span>
                       </div>
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full ${q.expired ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
-                        {q.expired ? "Expired" : getTimeLeft(q.expiresAt)}
-                      </span>
                     </div>
+                    <div className="text-right">
+                      <span className="inline-block px-2 py-1 rounded-md bg-green-500/10 text-green-500 text-[8px] font-black uppercase tracking-widest mb-1">Harmony</span>
+                      <p className="text-[9px] text-white/20 font-bold uppercase tracking-tighter">{formatDate(q.createdAt)}</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => q.chatId && navigate(`/chat/room/${q.chatId}`)} 
+                    className="w-full py-4 rounded-xl bg-white/5 border border-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-white hover:bg-white/10 transition-all flex items-center justify-center gap-3 group"
+                  >
+                    Enter Chat Sanctuary <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
                   </button>
-                ))}
-              </div>
-            )
-          )}
+                </div>
+              ))}
+            </div>
+          )
+        )}
+      </div>
 
-          {tab === "completed" && (
-            completedQuests.length === 0 ? (
-              <p className="text-center text-muted-foreground text-sm py-16">No completed quests yet. Start one from a profile!</p>
-            ) : (
-              <div className="space-y-3">
-                {completedQuests.map(q => (
-                  <div key={q.id} className="bg-card rounded-xl p-4 shadow-sm border border-border">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-10 h-10 text-base" />
-                        <div>
-                          <p className="font-semibold text-sm">{q.partnerName}</p>
-                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span className="inline-block px-2 py-1 rounded-full bg-green-500/10 text-green-500 text-[10px] font-bold uppercase tracking-wider mb-1">Completed</span>
-                        <p className="text-[10px] text-muted-foreground">{formatDate(q.createdAt)}</p>
-                      </div>
-                    </div>
-                    <button onClick={() => q.chatId && navigate(`/chat/room/${q.chatId}`)} className="w-full py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition flex items-center justify-center gap-2">
-                      Open Chat <ExternalLink size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )
-          )}
-        </>
-      )}
-
-      <ConfirmModal open={!!declineId} title="Decline Quest?" message="This action cannot be undone." confirmLabel="Decline" danger onConfirm={decline} onCancel={() => setDeclineId(null)} />
+      <ConfirmModal 
+        open={!!declineId} 
+        title="Decline Invitation?" 
+        message="This shared journey will be dissolved forever." 
+        confirmLabel="Dissolve" 
+        danger 
+        onConfirm={decline} 
+        onCancel={() => setDeclineId(null)} 
+      />
     </div>
   );
 };

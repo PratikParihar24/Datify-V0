@@ -182,61 +182,74 @@ const QuestRoom = () => {
   };
 
   const confettiPieces = useMemo(() =>
-    Array.from({ length: 30 }, (_, i) => ({
+    Array.from({ length: 40 }, (_, i) => ({
       left: `${Math.random() * 100}%`,
-      delay: `${Math.random() * 2}s`,
-      bg: ["bg-primary", "bg-secondary", "bg-rose", "bg-peach"][i % 4],
-      size: Math.random() * 8 + 6,
+      delay: `${Math.random() * 3}s`,
+      bg: ["bg-primary", "bg-purple-500", "bg-rose-500", "bg-orange-500"][i % 4],
+      size: Math.random() * 10 + 5,
     })), []);
 
   return (
-    <div className="app-container min-h-screen bg-warm-white px-6 pt-4 pb-8 flex flex-col">
-      {/* TopBar - Always Visible */}
-      <div className="flex items-center gap-3 mb-8">
-        <button onClick={() => navigate("/quests")} className="p-2 -ml-2 text-muted-foreground hover:text-primary transition"><ArrowLeft size={20} /></button>
-        <Avatar src={partnerAvatarUrl} name={partnerName || "..."} className="w-8 h-8 text-sm" />
-        <h2 className="font-bold text-sm tracking-tight">{partnerName || "Partner"}</h2>
+    <div className="app-container min-h-screen bg-[#0d0008] flex flex-col page-enter">
+      {/* TopBar - Always Rendered */}
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-white/5 bg-white/[0.02] backdrop-blur-xl z-20">
+        <button onClick={() => navigate("/quests")} className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all">
+          <ArrowLeft size={20} />
+        </button>
+        <Avatar src={partnerAvatarUrl} name={partnerName || "..."} className="w-8 h-8 border border-white/10 text-[10px]" />
+        <div className="flex-1">
+          <h2 className="font-display italic text-white text-sm">{partnerName || "The Muse"}</h2>
+          <p className="text-[8px] text-primary font-bold uppercase tracking-widest mt-0.5">Active Quest</p>
+        </div>
       </div>
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col px-6 py-8 relative overflow-hidden">
         {loading ? (
           <div className="flex-1 flex items-center justify-center">
             <LoadingSpinner />
           </div>
         ) : !quest ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center animate-fade-in">
-             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-               <span className="text-2xl">❓</span>
+          <div className="flex-1 flex flex-col items-center justify-center text-center opacity-40 animate-fade-in">
+             <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 border border-white/10">
+               <span className="text-3xl">🌑</span>
              </div>
-             <p className="font-bold text-sm text-muted-foreground">Quest data unavailable</p>
-             <p className="text-xs text-muted-foreground/60 mt-1">This quest may have been expired or deleted.</p>
+             <h3 className="text-xl font-display italic text-white mb-2">The Quest has Vanished</h3>
+             <p className="text-[10px] uppercase tracking-widest leading-relaxed max-w-[200px]">This journey has been dissolved or lost to time.</p>
           </div>
         ) : celebration ? (
-          <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+          <div className="flex-1 flex flex-col items-center justify-center relative">
             {confettiPieces.map((p, i) => (
-              <div key={i} className={`confetti-piece ${p.bg} rounded-sm`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
+              <div key={i} className={`confetti-piece ${p.bg} rounded-full blur-[1px]`} style={{ left: p.left, animationDelay: p.delay, width: p.size, height: p.size }} />
             ))}
             <div className="text-center animate-fade-in z-10 w-full max-w-sm">
-              <h1 className="text-3xl font-black mb-2 text-primary tracking-tighter italic uppercase">🎉 {quest?.isReplay ? "Quest Completed!" : "Quest Complete!"}</h1>
-              <p className="text-muted-foreground text-sm mb-8 font-medium">{quest?.isReplay ? "You've finished the challenge!" : "You've unlocked the chat!"}</p>
+              <div className="mb-8 relative inline-block">
+                <div className="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+                <h1 className="relative text-5xl font-display italic text-white drop-shadow-[0_0_20px_rgba(255,26,102,0.4)]">
+                  {quest?.isReplay ? "Encore!" : "Victory!"}
+                </h1>
+              </div>
+              
+              <p className="text-[10px] text-white/40 uppercase tracking-[0.3em] font-bold mb-10">
+                {quest?.isReplay ? "Connection deepened through challenge" : "A new sanctuary has been unlocked"}
+              </p>
               
               {quest?.type === "music" && (
-                <div className="space-y-4 mb-8">
-                  <div className="bg-card border border-border rounded-2xl p-4 text-left shadow-sm">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Your song</p>
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-bold text-sm truncate">{quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong}</p>
-                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong)}`} target="_blank" rel="noreferrer" className="p-2 bg-red-600 text-white rounded-full hover:scale-110 transition shrink-0">
-                        <Youtube size={16} />
+                <div className="space-y-4 mb-10">
+                  <div className="card-glass !bg-white/[0.03] !border-white/5 !p-5 text-left group">
+                    <p className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mb-2">Your Soul Song</p>
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="font-medium text-white truncate text-sm italic">"{quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong}"</p>
+                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.senderSong : quest?.receiverSong)}`} target="_blank" rel="noreferrer" className="w-10 h-10 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-500">
+                        <Youtube size={18} />
                       </a>
                     </div>
                   </div>
-                  <div className="bg-card border border-border rounded-2xl p-4 text-left shadow-sm">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Their song</p>
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-bold text-sm truncate">{quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong}</p>
-                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong)}`} target="_blank" rel="noreferrer" className="p-2 bg-red-600 text-white rounded-full hover:scale-110 transition shrink-0">
-                        <Youtube size={16} />
+                  <div className="card-glass !bg-white/[0.03] !border-white/5 !p-5 text-left group">
+                    <p className="text-[9px] font-bold text-primary uppercase tracking-[0.2em] mb-2">Their Echo</p>
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="font-medium text-white truncate text-sm italic">"{quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong}"</p>
+                      <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(quest?.senderId === userProfile?.uid ? quest?.receiverSong : quest?.senderSong)}`} target="_blank" rel="noreferrer" className="w-10 h-10 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-500">
+                        <Youtube size={18} />
                       </a>
                     </div>
                   </div>
@@ -244,117 +257,156 @@ const QuestRoom = () => {
               )}
 
               {quest?.type === "game" && (
-                <div className="bg-card border border-border rounded-2xl p-6 mb-8 shadow-sm">
-                  <p className="text-sm font-bold mb-2 uppercase tracking-tight italic">Victory! 🏆</p>
-                  <p className="text-xs text-muted-foreground">The mini-game is over. Head to the chat to discuss your results!</p>
+                <div className="card-glass !bg-gradient-to-br from-white/[0.03] to-transparent !border-primary/20 p-8 mb-10 group">
+                  <Trophy size={40} className="text-primary mx-auto mb-4 group-hover:scale-110 transition-transform" />
+                  <p className="text-sm text-white/80 italic leading-relaxed">"In the arena of vibes, you both emerged victorious. Let the conversation reflect your triumph."</p>
                 </div>
               )}
 
-              {!quest?.isReplay && <p className="text-primary font-black text-xl mb-6 animate-bounce tracking-tight italic">💬 CHAT UNLOCKED!</p>}
-              <button onClick={() => (chatId || quest?.chatId) && navigate(`/chat/room/${chatId || quest?.chatId}`)} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm shadow-lg shadow-primary/20 flex items-center justify-center gap-2 uppercase tracking-wider">
-                {quest?.isReplay ? "Back to Chat" : "Go to Chat"} <ChevronRight size={18} />
+              <button 
+                onClick={() => (chatId || quest?.chatId) && navigate(`/chat/room/${chatId || quest?.chatId}`)} 
+                className="w-full py-5 bg-primary rounded-2xl text-white font-bold text-sm shadow-2xl active:scale-95 group flex items-center justify-center gap-3"
+              >
+                {quest?.isReplay ? "Return to Sanctuary" : "Enter the Chat"} <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex-1 animate-fade-in">
+          <div className="flex-1 flex flex-col animate-fade-in pt-10">
             {quest?.type === "music" ? (
-              <div className="bg-card rounded-3xl p-8 shadow-xl border border-border animate-slide-up">
-                <p className="text-[10px] text-primary font-black mb-2 uppercase tracking-[0.2em]">Music Share Quest</p>
-                <h3 className="text-2xl font-black mb-6 leading-tight tracking-tight italic">Share a song that describes your mood</h3>
+              <div className="card-glass !bg-white/[0.03] !border-white/5 !p-10 shadow-2xl animate-slide-up">
+                <div className="text-center mb-10">
+                  <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6">
+                    <Music size={14} className="text-primary" />
+                    <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em]">Sonorous Quest</span>
+                  </div>
+                  <h3 className="text-3xl font-display italic text-white leading-tight">Harmonize your mood with a single track.</h3>
+                </div>
 
                 {!submitted ? (
-                  <div className="space-y-6">
-                    <div className="space-y-4">
+                  <div className="space-y-8">
+                    <div className="space-y-6">
                       <input
                         value={songInput}
                         onChange={e => setSongInput(e.target.value)}
-                        placeholder="Song name + artist"
-                        className="w-full px-5 py-4 rounded-2xl border-2 border-border bg-background text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary transition"
+                        placeholder="Song name + Artist"
+                        className="w-full px-6 py-5 rounded-2xl border border-white/10 bg-white/5 text-white text-sm font-medium focus:outline-none focus:border-primary/50 transition-all placeholder:text-white/20 shadow-inner"
                       />
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap justify-center gap-2">
                         {SONG_SUGGESTIONS.map(s => (
-                          <button key={s} onClick={() => setSongInput(s)} className="px-3 py-1.5 rounded-full bg-muted text-[10px] font-bold text-muted-foreground hover:bg-primary/10 hover:text-primary transition uppercase tracking-wider border border-transparent hover:border-primary/20">
+                          <button 
+                            key={s} 
+                            onClick={() => setSongInput(s)} 
+                            className="px-4 py-2 rounded-full bg-white/5 border border-white/5 text-[9px] font-bold text-white/40 hover:text-primary hover:border-primary/30 hover:bg-primary/5 transition-all uppercase tracking-widest"
+                          >
                             {s.split(" - ")[0]}
                           </button>
                         ))}
                       </div>
                     </div>
-                    <button onClick={handleMusicSubmit} disabled={!songInput.trim()} className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-black text-sm disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg shadow-primary/20 uppercase tracking-widest">
-                      <Send size={18} /> Submit Song
+                    <button 
+                      onClick={handleMusicSubmit} 
+                      disabled={!songInput.trim()} 
+                      className="w-full py-5 bg-primary rounded-2xl text-white font-bold text-sm disabled:opacity-20 flex items-center justify-center gap-3 shadow-2xl active:scale-95"
+                    >
+                      <Send size={18} /> Transmit Echo
                     </button>
                   </div>
                 ) : (
-                  <div className="text-center py-12 bg-muted/30 rounded-2xl border-2 border-dashed border-border">
-                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
+                  <div className="text-center py-16 bg-white/[0.02] rounded-3xl border-2 border-dashed border-white/5">
+                    <div className="w-20 h-20 rounded-full bg-primary/5 flex items-center justify-center mx-auto mb-6 animate-pulse border border-primary/10">
                       <Music className="text-primary" size={32} />
                     </div>
-                    <p className="font-bold text-sm mb-1">Song submitted!</p>
-                    <p className="text-xs text-muted-foreground">Waiting for {partnerName || "partner"}...</p>
+                    <p className="text-white font-display italic text-xl mb-2">Echoing through the void...</p>
+                    <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Waiting for {partnerName || "the muse"}</p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="bg-card rounded-3xl p-8 shadow-xl border border-border animate-slide-up min-h-[400px] flex flex-col">
-                <div className="flex justify-between items-center mb-6">
-                  <p className="text-[10px] text-primary font-black uppercase tracking-[0.2em]">Mini Game Quest</p>
-                  <span className="text-[10px] font-black px-2 py-1 bg-primary/10 text-primary rounded-md uppercase tracking-wider">Round {quest?.currentRound || 1}/5</span>
+              <div className="card-glass !bg-white/[0.03] !border-white/5 !p-10 shadow-2xl animate-slide-up flex-1 flex flex-col">
+                <div className="flex justify-between items-center mb-10">
+                  <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20">
+                    <Gamepad2 size={14} className="text-primary" />
+                    <span className="text-[10px] text-primary font-bold uppercase tracking-[0.2em]">Ethereal Duel</span>
+                  </div>
+                  <span className="text-[10px] font-black px-3 py-1 bg-white/5 text-white/60 border border-white/10 rounded-lg uppercase tracking-widest">
+                    Phase {quest?.currentRound || 1} / 5
+                  </span>
                 </div>
                 
                 <div className="flex-1 flex flex-col justify-center">
                   {roundResult ? (
                     <div className="text-center animate-scale-in">
-                      <p className={`text-2xl font-black mb-4 tracking-tighter italic ${roundResult.matched ? "text-primary" : "text-purple-500"}`}>
-                        {roundResult.matched ? "YOU THINK ALIKE! 🎉" : "OPPOSITES ATTRACT! ✨"}
+                      <p className={`text-3xl font-display italic mb-8 drop-shadow-lg ${roundResult.matched ? "text-primary" : "text-white/60"}`}>
+                        {roundResult.matched ? "A Perfect Resonance!" : "A Singular Difference."}
                       </p>
-                      <div className="flex justify-center items-center gap-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                        <div className="text-center">
-                          <p className="mb-1 opacity-50">You</p>
-                          <p className="px-3 py-2 bg-muted rounded-xl">{quest?.senderId === userProfile?.uid ? roundResult.sender : roundResult.receiver}</p>
+                      <div className="flex justify-center items-center gap-8">
+                        <div className="text-center space-y-3">
+                          <p className="text-[9px] text-white/30 uppercase tracking-[0.3em] font-bold">You</p>
+                          <div className="px-6 py-4 bg-primary/20 border border-primary/30 rounded-2xl text-xs font-bold text-white shadow-xl">{quest?.senderId === userProfile?.uid ? roundResult.sender : roundResult.receiver}</div>
                         </div>
-                        <div className="pt-4">VS</div>
-                        <div className="text-center">
-                          <p className="mb-1 opacity-50">{partnerName || "Partner"}</p>
-                          <p className="px-3 py-2 bg-muted rounded-xl">{quest?.senderId === userProfile?.uid ? roundResult.receiver : roundResult.sender}</p>
+                        <div className="pt-6 font-display italic text-white/20 text-2xl">vs</div>
+                        <div className="text-center space-y-3">
+                          <p className="text-[9px] text-white/30 uppercase tracking-[0.3em] font-bold">Muse</p>
+                          <div className="px-6 py-4 bg-white/5 border border-white/10 rounded-2xl text-xs font-bold text-white/80">{quest?.senderId === userProfile?.uid ? roundResult.receiver : roundResult.sender}</div>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <>
-                      <h3 className="text-2xl font-black mb-8 leading-tight tracking-tight text-center italic">
-                        {WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.q}
+                    <div className="animate-fade-in">
+                      <h3 className="text-3xl font-display italic text-white mb-12 text-center leading-relaxed">
+                        "{WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.q}"
                       </h3>
 
                       {!submitted ? (
                         <div className="grid grid-cols-1 gap-4">
-                          <button onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.a)} className="w-full p-6 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition text-sm font-bold shadow-sm active:scale-95">
+                          <button 
+                            onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.a)} 
+                            className="card-glass !bg-white/5 !border-white/10 !p-6 hover:!border-primary/50 hover:!bg-primary/5 transition-all duration-300 text-sm font-bold text-white/80 active:scale-95 shadow-lg"
+                          >
                             {WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.a}
                           </button>
-                          <button onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.b)} className="w-full p-6 rounded-2xl border-2 border-border bg-card hover:border-primary hover:bg-primary/5 transition text-sm font-bold shadow-sm active:scale-95">
+                          <button 
+                            onClick={() => handleGameAnswer(WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.b)} 
+                            className="card-glass !bg-white/5 !border-white/10 !p-6 hover:!border-primary/50 hover:!bg-primary/5 transition-all duration-300 text-sm font-bold text-white/80 active:scale-95 shadow-lg"
+                          >
                             {WYR_QUESTIONS[(quest?.currentRound || 1) - 1]?.b}
                           </button>
                         </div>
                       ) : (
-                        <div className="text-center py-8">
-                          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-full text-[10px] font-black uppercase tracking-widest animate-pulse">
+                        <div className="text-center py-12">
+                          <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/5 border border-primary/10 text-primary rounded-full text-[10px] font-black uppercase tracking-[0.3em] animate-pulse">
                             <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
-                            Waiting for {partnerName || "partner"}
+                            Awaiting Resonance
                           </div>
                         </div>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
             )}
-            <div className="mt-8">
-              <button onClick={() => setShowQuit(true)} className="w-full text-center text-xs text-muted-foreground font-bold uppercase tracking-widest hover:text-destructive transition">Quit quest</button>
+            <div className="mt-12 text-center">
+              <button 
+                onClick={() => setShowQuit(true)} 
+                className="text-[10px] text-white/20 font-bold uppercase tracking-[0.4em] hover:text-red-500 transition-colors"
+              >
+                Dissolve Quest
+              </button>
             </div>
           </div>
         )}
       </div>
 
-      <ConfirmModal open={showQuit} title="Quit Quest?" message="You'll lose progress on this quest." confirmLabel="Quit" danger onConfirm={handleQuit} onCancel={() => setShowQuit(false)} />
+      <ConfirmModal 
+        open={showQuit} 
+        title="Dissolve Journey?" 
+        message="Your progress in this ethereal challenge will be lost to the void." 
+        confirmLabel="Dissolve" 
+        danger 
+        onConfirm={handleQuit} 
+        onCancel={() => setShowQuit(false)} 
+      />
     </div>
   );
 };

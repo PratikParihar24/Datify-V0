@@ -192,48 +192,65 @@ const ChatRoom = () => {
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
-  if (loading) return <div className="app-container min-h-screen bg-warm-white"><LoadingSpinner /></div>;
+  if (loading) return <div className="app-container min-h-screen bg-[#0d0008]"><LoadingSpinner /></div>;
 
   return (
-    <div className="chat-container">
+    <div className="app-container min-h-screen bg-[#0d0008] flex flex-col page-enter">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-card z-10 shadow-sm">
-        <button onClick={() => navigate("/chat")} className="p-2 -ml-2 text-muted-foreground"><ArrowLeft size={20} /></button>
-        <Avatar src={partnerAvatarUrl} name={partnerName} className="w-8 h-8 text-sm" />
-        <span className="font-bold text-sm flex-1 tracking-tight">{partnerName}</span>
-        <button onClick={() => setShowMenu(true)} className="p-1 text-muted-foreground"><MoreVertical size={20} /></button>
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-white/5 bg-white/[0.02] backdrop-blur-xl z-20 sticky top-0 shadow-2xl">
+        <button onClick={() => navigate("/chat")} className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all"><ArrowLeft size={20} /></button>
+        <Avatar src={partnerAvatarUrl} name={partnerName} className="w-10 h-10 border border-white/10 shadow-lg text-sm" />
+        <div className="flex-1">
+          <span className="font-display italic text-white text-lg tracking-tight">{partnerName}</span>
+          <p className="text-[9px] text-primary font-bold uppercase tracking-widest mt-0.5">Sanctuary Connected</p>
+        </div>
+        <button onClick={() => setShowMenu(true)} className="w-10 h-10 rounded-full hover:bg-white/5 flex items-center justify-center text-white/40 transition-colors"><MoreVertical size={20} /></button>
       </div>
 
       {/* Messages */}
-      <div className="messages-area flex flex-col">
+      <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col gap-6 custom-scrollbar">
         {messages.length === 0 && (
-          <div className="text-center py-24 animate-fade-in opacity-50">
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 border border-primary/20">
-              <span className="text-4xl">👋</span>
+          <div className="flex-1 flex flex-col items-center justify-center text-center opacity-40 animate-fade-in py-20">
+            <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-6 border border-primary/20 shadow-[0_0_30px_rgba(255,26,102,0.1)]">
+              <span className="text-4xl">✨</span>
             </div>
-            <p className="text-sm font-medium tracking-tight">You've unlocked the connection.</p>
-            <p className="text-xs">Start a conversation or a quest!</p>
+            <h3 className="text-xl font-display italic text-white mb-2">The Silence of the Muse</h3>
+            <p className="text-xs max-w-[200px] leading-relaxed">Break the silence with a song or a challenge.</p>
           </div>
         )}
+        
         {messages.map((m: any) => {
           const mine = m.senderId === userProfile?.uid;
-          return (
-            <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} mb-4 group`}>
-              <div className="flex items-center gap-2 max-w-[85%]">
-                {mine && (
-                  <button 
-                    onClick={() => deleteMessage(m.id)} 
-                    className="opacity-0 group-hover:opacity-100 p-1.5 text-muted-foreground hover:text-destructive transition-opacity"
-                    title="Delete message"
-                  >
-                    <MoreVertical size={14} className="rotate-90" />
-                  </button>
-                )}
-                <div className={`message-bubble ${mine ? "message-sent shadow-md" : "message-received shadow-sm"}`}>
-                  <p>{m.text}</p>
+          const isSystem = m.senderId === "system";
+          
+          if (isSystem) {
+            return (
+              <div key={m.id} className="flex justify-center my-4 animate-fade-in">
+                <div className="px-6 py-2 rounded-full bg-white/5 border border-white/5 backdrop-blur-md">
+                  <p className="text-[10px] text-primary font-bold uppercase tracking-[0.2em]">{m.text}</p>
                 </div>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1 px-1 font-medium">
+            );
+          }
+
+          return (
+            <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} group relative`}>
+              <div className={`flex items-end gap-2 max-w-[85%] ${mine ? "flex-row-reverse" : "flex-row"}`}>
+                <div className={`relative px-5 py-4 rounded-3xl text-sm font-medium leading-relaxed transition-all duration-300 shadow-xl ${mine ? "bg-gradient-brand text-white rounded-tr-none" : "bg-white/10 text-white/90 backdrop-blur-md border border-white/5 rounded-tl-none"}`}>
+                  <p>{m.text}</p>
+                  
+                  {mine && (
+                    <button 
+                      onClick={() => deleteMessage(m.id)} 
+                      className="absolute -left-10 top-1/2 -translate-y-1/2 p-2 text-white/20 hover:text-primary opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 hover:scale-100"
+                      title="Delete message"
+                    >
+                      <MoreVertical size={16} className="rotate-90" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="text-[9px] text-white/30 mt-2 px-2 font-bold uppercase tracking-widest">
                 {formatTime(m.timestamp)}
               </p>
             </div>
@@ -242,34 +259,27 @@ const ChatRoom = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Fixed Input Bar */}
-      <div className="input-bar">
+      {/* Input Bar */}
+      <div className="p-6 bg-[#0d0008] border-t border-white/5 shadow-[0_-20px_40px_rgba(0,0,0,0.5)]">
         {/* Quest Toolbar */}
-        <div className="flex items-center gap-2 mb-3 px-1">
+        <div className="flex items-center gap-3 mb-6">
           <button 
             onClick={() => handleQuestInitiate("music")} 
             disabled={isInitiatingQuest} 
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16213E] border border-primary/30 text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm active:scale-95"
+            className="flex-1 flex items-center justify-center gap-3 py-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-300 shadow-inner group active:scale-95"
           >
-            <Music size={14} className="text-primary" /> Music Quest
+            <Music size={16} className="text-primary group-hover:scale-110 transition-transform" /> Music Quest
           </button>
           <button 
             onClick={() => handleQuestInitiate("game")} 
             disabled={isInitiatingQuest} 
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16213E] border border-primary/30 text-[10px] font-black uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary transition shadow-sm active:scale-95"
+            className="flex-1 flex items-center justify-center gap-3 py-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-300 shadow-inner group active:scale-95"
           >
-            <Gamepad2 size={14} className="text-primary" /> Game Quest
+            <Gamepad2 size={16} className="text-primary group-hover:scale-110 transition-transform" /> Game Quest
           </button>
         </div>
         
-        <div 
-          className="flex items-end gap-2 px-3 py-2 transition-all duration-200"
-          style={{ 
-            backgroundColor: "#0F3460", 
-            borderRadius: "24px",
-            border: "1px solid rgba(232, 130, 106, 0.3)"
-          }}
-        >
+        <div className="flex items-end gap-3 bg-white/[0.03] border border-white/5 rounded-[2rem] p-3 backdrop-blur-xl shadow-inner focus-within:border-primary/30 transition-all group">
           <textarea
             ref={textareaRef}
             value={input}
@@ -280,53 +290,67 @@ const ChatRoom = () => {
                 sendMessage();
               }
             }}
-            placeholder="Type a message..."
+            placeholder="Whisper something..."
             rows={1}
-            className="flex-1 px-2 py-1 bg-transparent border-none focus:ring-0 text-sm font-medium resize-none max-h-[120px] outline-none shadow-none"
-            style={{ border: "none", boxShadow: "none", backgroundColor: "transparent" }}
+            className="flex-1 px-4 py-2 bg-transparent border-none ring-0 focus:ring-0 text-sm font-medium resize-none max-h-[120px] outline-none shadow-none text-white placeholder:text-white/20 transition-all custom-scrollbar"
           />
           <button 
             onClick={sendMessage} 
             disabled={!input.trim()} 
-            className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-40 shadow-lg shadow-primary/20 transition-transform active:scale-90 mb-[1px] shrink-0"
+            className="w-12 h-12 rounded-full btn-primary flex items-center justify-center disabled:opacity-20 shadow-2xl transition-all active:scale-90 mb-[1px] shrink-0"
           >
-            <Send size={18} />
+            <Send size={20} />
           </button>
         </div>
       </div>
 
       {/* Menus & Modals */}
       <SlideUpPanel open={showMenu} onClose={() => setShowMenu(false)}>
-        <div className="space-y-2 p-2">
-          <button onClick={() => { setShowMenu(false); setShowUnmatch(true); }} className="w-full text-left px-4 py-4 rounded-2xl hover:bg-red-500/10 text-sm font-bold text-red-500 flex items-center gap-3 transition">
-            Unmatch User
+        <div className="p-4 space-y-3">
+          <div className="text-center mb-6">
+            <h3 className="text-xl font-display italic text-white mb-1">Sanctuary Settings</h3>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Manage your connection</p>
+          </div>
+          <button onClick={() => { setShowMenu(false); setShowUnmatch(true); }} className="w-full text-left px-6 py-5 rounded-2xl bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 text-sm font-bold text-red-500 flex items-center justify-between group transition-all">
+            Unmatch User <ArrowLeft size={16} className="rotate-180 group-hover:translate-x-1 transition-transform" />
           </button>
-          <button onClick={() => { setShowMenu(false); setShowReport(true); }} className="w-full text-left px-4 py-4 rounded-2xl hover:bg-muted text-sm font-bold flex items-center gap-3 transition">
-            Report Profile
+          <button onClick={() => { setShowMenu(false); setShowReport(true); }} className="w-full text-left px-6 py-5 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 text-sm font-bold text-white/80 flex items-center justify-between group transition-all">
+            Report Profile <ArrowLeft size={16} className="rotate-180 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
       </SlideUpPanel>
 
-      <ConfirmModal open={showUnmatch} title="Unmatch Connection?" message="All messages and quest history will be permanently deleted." confirmLabel="Unmatch" danger onConfirm={handleUnmatch} onCancel={() => setShowUnmatch(false)} />
+      <ConfirmModal 
+        open={showUnmatch} 
+        title="Unmatch Connection?" 
+        message="This will dissolve the sanctuary between you and erase all shared echoes." 
+        confirmLabel="Dissolve" 
+        danger 
+        onConfirm={handleUnmatch} 
+        onCancel={() => setShowUnmatch(false)} 
+      />
 
       {/* Report Modal */}
       {showReport && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowReport(false)}>
-          <div className="bg-card rounded-3xl p-6 w-full max-w-[340px] shadow-2xl animate-fade-in" onClick={e => e.stopPropagation()}>
-            <h3 className="text-xl font-black mb-1 tracking-tight italic uppercase">Report User</h3>
-            <p className="text-xs text-muted-foreground mb-4">Your report is anonymous and helps us stay safe.</p>
-            <select value={reportReason} onChange={e => setReportReason(e.target.value)} className="w-full px-4 py-3 rounded-2xl border border-border bg-background text-sm mb-3 font-medium">
-              <option value="">Select reason</option>
-              <option value="harassment">Harassment</option>
-              <option value="spam">Spam</option>
-              <option value="inappropriate">Inappropriate Content</option>
-              <option value="fake">Fake Profile</option>
-              <option value="other">Other</option>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-6" onClick={() => setShowReport(false)}>
+          <div className="card-glass !p-8 w-full max-w-sm shadow-2xl animate-fade-in" onClick={e => e.stopPropagation()}>
+            <h3 className="text-2xl font-display italic mb-2 tracking-tight text-white">Report Muse</h3>
+            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold mb-6">Preserving the sanctuary safety</p>
+            
+            <select value={reportReason} onChange={e => setReportReason(e.target.value)} className="w-full px-5 py-4 rounded-2xl border border-white/10 bg-white/5 text-sm mb-4 font-bold text-white focus:outline-none focus:border-primary/50 transition-colors">
+              <option value="" className="bg-[#0d0008]">Select reason</option>
+              <option value="harassment" className="bg-[#0d0008]">Harassment</option>
+              <option value="spam" className="bg-[#0d0008]">Spam</option>
+              <option value="inappropriate" className="bg-[#0d0008]">Inappropriate Content</option>
+              <option value="fake" className="bg-[#0d0008]">Fake Profile</option>
+              <option value="other" className="bg-[#0d0008]">Other</option>
             </select>
-            <textarea value={reportDetail} onChange={e => setReportDetail(e.target.value)} placeholder="Additional details (optional)" className="w-full px-4 py-3 rounded-2xl border border-border bg-background text-sm mb-6 h-24 resize-none font-medium" />
-            <div className="flex gap-3">
-              <button onClick={() => setShowReport(false)} className="flex-1 py-3 rounded-xl border border-border text-sm font-bold">Cancel</button>
-              <button onClick={handleReport} disabled={!reportReason} className="flex-1 py-3 rounded-xl bg-destructive text-primary-foreground text-sm font-bold disabled:opacity-40">Submit</button>
+            
+            <textarea value={reportDetail} onChange={e => setReportDetail(e.target.value)} placeholder="Additional details (optional)" className="w-full px-5 py-4 rounded-2xl border border-white/10 bg-white/5 text-sm mb-8 h-32 resize-none font-medium text-white focus:outline-none focus:border-primary/50 transition-colors" />
+            
+            <div className="flex gap-4">
+              <button onClick={() => setShowReport(false)} className="flex-1 py-4 rounded-2xl border border-white/10 text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-all">Cancel</button>
+              <button onClick={handleReport} disabled={!reportReason} className="btn-primary flex-1 !py-4 shadow-xl disabled:opacity-20">Submit</button>
             </div>
           </div>
         </div>
@@ -334,20 +358,23 @@ const ChatRoom = () => {
 
       {/* Feedback */}
       <SlideUpPanel open={showFeedback} onClose={() => setShowFeedback(false)}>
-        <h3 className="text-xl font-black mb-2 text-center tracking-tighter uppercase italic">How's the vibe?</h3>
-        <p className="text-xs text-muted-foreground text-center mb-6">Your feedback helps us match you better.</p>
-        <div className="flex justify-center gap-8 mt-4 pb-4">
-          <button onClick={() => handleFeedback(true)} className="flex flex-col items-center gap-3 p-5 rounded-3xl hover:bg-primary/10 transition group">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center group-hover:scale-110 transition">
-              <ThumbsUp size={32} className="text-primary" />
+        <div className="text-center mb-8">
+          <h3 className="text-2xl font-display italic text-white mb-2">The Vibe Check</h3>
+          <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] font-bold">Harmony verification in progress</p>
+        </div>
+        
+        <div className="flex justify-center gap-12 mt-4 pb-8">
+          <button onClick={() => handleFeedback(true)} className="flex flex-col items-center gap-4 group transition-all">
+            <div className="w-20 h-20 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary group-active:scale-95 transition-all duration-500 shadow-lg">
+              <ThumbsUp size={36} className="text-primary group-hover:text-white transition-colors" />
             </div>
-            <span className="text-xs font-black uppercase tracking-widest">Great!</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/60 group-hover:text-primary transition-colors">Resonating</span>
           </button>
-          <button onClick={() => handleFeedback(false)} className="flex flex-col items-center gap-3 p-5 rounded-3xl hover:bg-muted transition group">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center group-hover:scale-110 transition text-muted-foreground">
-              <ThumbsDown size={32} />
+          <button onClick={() => handleFeedback(false)} className="flex flex-col items-center gap-4 group transition-all">
+            <div className="w-20 h-20 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-white group-hover:text-black group-active:scale-95 transition-all duration-500 shadow-lg">
+              <ThumbsDown size={36} className="text-white/40 group-hover:text-black transition-colors" />
             </div>
-            <span className="text-xs font-black uppercase tracking-widest">Not great</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 group-hover:text-white transition-colors">Dissonant</span>
           </button>
         </div>
       </SlideUpPanel>
