@@ -20,6 +20,17 @@ export interface UserProfile {
   notifications?: boolean;
   dailyMatches?: string[];
   dailyMatchesDate?: string;
+  preferences?: {
+    notifications: {
+      matches: boolean;
+      messages: boolean;
+      quests: boolean;
+    };
+    privacy: {
+      incognito: boolean;
+      readReceipts: boolean;
+    };
+  };
   createdAt: any;
 }
 
