@@ -8,8 +8,68 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import SlideUpPanel from "@/components/SlideUpPanel";
 import ConfirmModal from "@/components/ConfirmModal";
 import { toast } from "sonner";
-import { ArrowLeft, SendHorizontal, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2, Eye } from "lucide-react";
-import { motion } from "framer-motion";
+import { ArrowLeft, SendHorizontal, MoreVertical, ThumbsUp, ThumbsDown, Music, Gamepad2, Eye, X, Copy, Edit2, Trash2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+interface MessageBubbleProps {
+  m: any;
+  mine: boolean;
+  isSystem: boolean;
+  onLongPress: (m: any) => void;
+  formatTime: (ts: any) => string;
+}
+
+const MessageBubble = ({ m, mine, isSystem, onLongPress, formatTime }: MessageBubbleProps) => {
+  const pressTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (isSystem) return;
+    pressTimer.current = setTimeout(() => {
+      onLongPress(m);
+    }, 2000);
+  };
+
+  const handlePointerUp = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+  };
+
+  if (isSystem) {
+    return (
+      <div className="flex justify-center my-4 animate-fade-in">
+        <div className="px-6 py-2 rounded-full bg-white/5 border border-white/5 backdrop-blur-md">
+          <p className="text-[10px] text-primary font-bold uppercase tracking-[0.2em]">{m.text}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div 
+      layout
+      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+      className={`flex flex-col ${mine ? "items-end" : "items-start"} group relative`}
+    >
+      <div 
+        className={`flex items-end gap-2 max-w-[85%] ${mine ? "flex-row-reverse" : "flex-row"}`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        onContextMenu={(e) => { e.preventDefault(); onLongPress(m); }}
+      >
+        <div className={`relative px-5 py-4 rounded-3xl text-sm font-medium leading-relaxed transition-all duration-300 shadow-xl select-none cursor-pointer ${mine ? "bg-gradient-brand text-white rounded-tr-none" : "bg-white/10 text-white/90 backdrop-blur-md border border-white/5 rounded-tl-none"}`}>
+          <p>{m.text}</p>
+        </div>
+      </div>
+      <p className="text-[9px] text-white/30 mt-2 px-2 font-bold uppercase tracking-widest flex items-center gap-1">
+        {formatTime(m.timestamp)}
+        {m.isEdited && <span className="lowercase text-white/20">(edited)</span>}
+      </p>
+    </motion.div>
+  );
+};
 
 const ChatRoom = () => {
   const { id } = useParams<{ id: string }>();
@@ -29,6 +89,8 @@ const ChatRoom = () => {
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackGiven, setFeedbackGiven] = useState(false);
   const [isInitiatingQuest, setIsInitiatingQuest] = useState(false);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [actionMenuMessage, setActionMenuMessage] = useState<any | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const navigate = useNavigate();
@@ -96,6 +158,15 @@ const ChatRoom = () => {
     setInput("");
     if (textareaRef.current) textareaRef.current.style.height = "auto";
     
+    if (editingMessageId) {
+      await updateDoc(doc(db, "chats", id, "messages", editingMessageId), {
+        text,
+        isEdited: true
+      });
+      setEditingMessageId(null);
+      return;
+    }
+
     await addDoc(collection(db, "chats", id, "messages"), {
       senderId: firebaseUser.uid,
       text,
@@ -224,6 +295,34 @@ const ChatRoom = () => {
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
+  const isMessageEditable = (timestamp: any) => {
+    if (!timestamp?.toDate) return false;
+    const messageTime = timestamp.toDate().getTime();
+    const now = Date.now();
+    const diffInMinutes = (now - messageTime) / (1000 * 60);
+    return diffInMinutes <= 10;
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copied to clipboard");
+    setActionMenuMessage(null);
+  };
+
+  const startEditing = (msg: any) => {
+    setEditingMessageId(msg.id);
+    setInput(msg.text);
+    setActionMenuMessage(null);
+    setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 100);
+  };
+
+  const handleDeleteMenu = async (msgId: string) => {
+    setActionMenuMessage(null);
+    await deleteMessage(msgId);
+  };
+
   if (loading) return <div className="app-container min-h-screen bg-[#0d0008]"><LoadingSpinner /></div>;
 
   return (
@@ -259,43 +358,23 @@ const ChatRoom = () => {
           </div>
         )}
         
-        {messages.map((m: any) => {
-          const mine = m.senderId === userProfile?.uid;
-          const isSystem = m.senderId === "system";
-          
-          if (isSystem) {
+        <AnimatePresence initial={false}>
+          {messages.map((m: any) => {
+            const mine = m.senderId === userProfile?.uid;
+            const isSystem = m.senderId === "system";
+            
             return (
-              <div key={m.id} className="flex justify-center my-4 animate-fade-in">
-                <div className="px-6 py-2 rounded-full bg-white/5 border border-white/5 backdrop-blur-md">
-                  <p className="text-[10px] text-primary font-bold uppercase tracking-[0.2em]">{m.text}</p>
-                </div>
-              </div>
+              <MessageBubble 
+                key={m.id} 
+                m={m} 
+                mine={mine} 
+                isSystem={isSystem} 
+                onLongPress={setActionMenuMessage}
+                formatTime={formatTime}
+              />
             );
-          }
-
-          return (
-            <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} group relative`}>
-              <div className={`flex items-end gap-2 max-w-[85%] ${mine ? "flex-row-reverse" : "flex-row"}`}>
-                <div className={`relative px-5 py-4 rounded-3xl text-sm font-medium leading-relaxed transition-all duration-300 shadow-xl ${mine ? "bg-gradient-brand text-white rounded-tr-none" : "bg-white/10 text-white/90 backdrop-blur-md border border-white/5 rounded-tl-none"}`}>
-                  <p>{m.text}</p>
-                  
-                  {mine && (
-                    <button 
-                      onClick={() => deleteMessage(m.id)} 
-                      className="absolute -left-10 top-1/2 -translate-y-1/2 p-2 text-white/20 hover:text-primary opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 hover:scale-100"
-                      title="Delete message"
-                    >
-                      <MoreVertical size={16} className="rotate-90" />
-                    </button>
-                  )}
-                </div>
-              </div>
-              <p className="text-[9px] text-white/30 mt-2 px-2 font-bold uppercase tracking-widest">
-                {formatTime(m.timestamp)}
-              </p>
-            </div>
-          );
-        })}
+          })}
+        </AnimatePresence>
         <div ref={messagesEndRef} />
       </div>
 
@@ -326,6 +405,27 @@ const ChatRoom = () => {
           </button>
         </div>
         
+        <AnimatePresence>
+          {editingMessageId && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+              animate={{ opacity: 1, height: "auto", marginBottom: 12 }}
+              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+              className="flex items-center justify-between px-4 py-3 rounded-2xl bg-pink-500/10 border border-pink-500/20 text-pink-500 text-xs font-bold uppercase tracking-widest overflow-hidden shadow-lg backdrop-blur-md"
+            >
+              <div className="flex items-center gap-2">
+                <Edit2 size={14} className="text-pink-400" /> <span className="mt-0.5">Editing Message...</span>
+              </div>
+              <button 
+                onClick={() => { setEditingMessageId(null); setInput(""); }} 
+                className="p-1.5 hover:bg-pink-500/20 rounded-full transition-colors text-pink-400"
+              >
+                <X size={14} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className={`flex items-end gap-3 rounded-[2rem] p-3 transition-all duration-500 group ${
           !input.trim() 
             ? "bg-[#120409] border border-white/[0.02] shadow-[inset_0_4px_15px_rgba(0,0,0,0.8)] backdrop-blur-3xl" 
@@ -359,6 +459,37 @@ const ChatRoom = () => {
           </motion.button>
         </div>
       </div>
+
+      {/* Action Menu (Floating) */}
+      <AnimatePresence>
+        {actionMenuMessage && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setActionMenuMessage(null)}>
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="card-glass border border-pink-500/30 p-2 min-w-[220px] flex flex-col gap-1 shadow-[0_0_30px_rgba(236,72,153,0.15)]"
+              onClick={e => e.stopPropagation()}
+            >
+              <button onClick={() => handleCopy(actionMenuMessage.text)} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/5 text-sm font-medium text-white transition-colors group">
+                <Copy size={16} className="text-white/40 group-hover:text-white transition-colors" /> Copy Text
+              </button>
+              
+              {actionMenuMessage.senderId === userProfile?.uid && isMessageEditable(actionMenuMessage.timestamp) && (
+                <button onClick={() => startEditing(actionMenuMessage)} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/5 text-sm font-medium text-white transition-colors group">
+                  <Edit2 size={16} className="text-white/40 group-hover:text-white transition-colors" /> Edit Message
+                </button>
+              )}
+              
+              {actionMenuMessage.senderId === userProfile?.uid && (
+                <button onClick={() => handleDeleteMenu(actionMenuMessage.id)} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-red-500/10 text-sm font-medium text-red-500 transition-colors group mt-1 border-t border-white/5">
+                  <Trash2 size={16} className="text-red-500/60 group-hover:text-red-500 transition-colors" /> Delete
+                </button>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Menus & Modals */}
       <SlideUpPanel open={showMenu} onClose={() => setShowMenu(false)}>
