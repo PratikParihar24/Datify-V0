@@ -4,9 +4,11 @@ import { collection, query, where, getDocs, doc, updateDoc, getDoc, orderBy, del
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import QuestHistorySkeleton from "@/components/QuestHistorySkeleton";
 import ConfirmModal from "@/components/ConfirmModal";
 import Avatar from "@/components/Avatar";
-import { Music, Gamepad2, ExternalLink, ChevronRight, Trash2, X } from "lucide-react";
+import { Music, Gamepad2, ExternalLink, ChevronRight, Trash2, X, Ghost, History } from "lucide-react";
+import { toast } from "sonner";
 
 const Quests = () => {
   const { userProfile } = useAuth();
@@ -24,54 +26,48 @@ const Quests = () => {
     if (!userProfile) return;
     setLoading(true);
     try {
-      // pending (received)
-      const pq1 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("status", "==", "pending"));
-      const pq2 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("status", "==", "pending"));
-      const [ps1, ps2] = await Promise.all([getDocs(pq1), getDocs(pq2)]);
+      // No-Index approach: Fetch all sender and receiver quests
+      const q1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid));
+      const q2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid));
       
-      const pendingReceived = await Promise.all(ps1.docs.map(async d => {
+      const [snap1, snap2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+      
+      // Deduplicate using Map
+      const allDocsMap = new Map();
+      snap1.docs.forEach(d => allDocsMap.set(d.id, d));
+      snap2.docs.forEach(d => allDocsMap.set(d.id, d));
+      
+      const allDocs = Array.from(allDocsMap.values());
+      
+      const processedQuests = await Promise.all(allDocs.map(async (d) => {
         const data = d.data();
-        const uSnap = await getDoc(doc(db, "users", data.senderId));
-        return { id: d.id, ...data, partnerName: uSnap.data()?.name || "Unknown", partnerAvatarUrl: uSnap.data()?.avatarUrl, isReceiver: true };
-      }));
-
-      const pendingSent = await Promise.all(ps2.docs.map(async d => {
-        const data = d.data();
-        const uSnap = await getDoc(doc(db, "users", data.receiverId));
-        return { id: d.id, ...data, partnerName: uSnap.data()?.name || "Unknown", partnerAvatarUrl: uSnap.data()?.avatarUrl, isReceiver: false };
-      }));
-
-      setPendingQuests([...pendingReceived, ...pendingSent]);
-
-      // active
-      const aq1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("status", "==", "active"));
-      const aq2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("status", "==", "active"));
-      const [as1, as2] = await Promise.all([getDocs(aq1), getDocs(aq2)]);
-      const activeDocs = [...as1.docs, ...as2.docs];
-      const active = await Promise.all(activeDocs.map(async d => {
-        const data = d.data();
-        const partnerId = data.senderId === userProfile.uid ? data.receiverId : data.senderId;
+        const isReceiver = data.receiverId === userProfile.uid;
+        const partnerId = isReceiver ? data.senderId : data.receiverId;
         const uSnap = await getDoc(doc(db, "users", partnerId));
         const expired = data.expiresAt?.toDate() < new Date();
-        return { id: d.id, ...data, partnerName: uSnap.data()?.name || "Unknown", partnerAvatarUrl: uSnap.data()?.avatarUrl, expired };
+        
+        return { 
+          id: d.id, 
+          ...data, 
+          partnerName: uSnap.data()?.name || "Unknown", 
+          partnerAvatarUrl: uSnap.data()?.avatarUrl, 
+          isReceiver,
+          expired
+        };
       }));
-      setActiveQuests(active);
 
-      // completed
-      const cq1 = query(collection(db, "quests"), where("senderId", "==", userProfile.uid), where("status", "==", "completed"));
-      const cq2 = query(collection(db, "quests"), where("receiverId", "==", userProfile.uid), where("status", "==", "completed"));
-      const [cs1, cs2] = await Promise.all([getDocs(cq1), getDocs(cq2)]);
-      const completedDocs = [...cs1.docs, ...cs2.docs];
-      const completed = await Promise.all(completedDocs.map(async d => {
-        const data = d.data();
-        const partnerId = data.senderId === userProfile.uid ? data.receiverId : data.senderId;
-        const uSnap = await getDoc(doc(db, "users", partnerId));
-        return { id: d.id, ...data, partnerName: uSnap.data()?.name || "Unknown", partnerAvatarUrl: uSnap.data()?.avatarUrl };
-      }));
-      // Sort by createdAt manually since we combined two queries
-      setCompletedQuests(completed.sort((a, b) => b.createdAt?.toDate() - a.createdAt?.toDate()));
+      const pendingReceived = processedQuests.filter(q => q.status === "pending" && q.isReceiver);
+      const pendingSent = processedQuests.filter(q => q.status === "pending" && !q.isReceiver);
+      setPendingQuests([...pendingReceived, ...pendingSent]);
 
-    } catch { }
+      setActiveQuests(processedQuests.filter(q => q.status === "active"));
+      
+      const history = processedQuests.filter(q => q.status !== "pending" && q.status !== "active");
+      setCompletedQuests(history.sort((a, b) => b.createdAt?.toDate() - a.createdAt?.toDate()));
+
+    } catch (error) {
+      console.error("Error fetching quests:", error);
+    }
     setLoading(false);
   };
 
@@ -119,12 +115,28 @@ const Quests = () => {
     return `${h}h ${m}m left`;
   };
 
-  const formatDate = (ts: any) => {
+  const formatRelativeTime = (ts: any) => {
     if (!ts?.toDate) return "";
-    return ts.toDate().toLocaleDateString([], { month: "short", day: "numeric" });
+    const date = ts.toDate();
+    const diffDays = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays} days ago`;
+    return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  };
+  
+  const getOutcomeText = (status: string, expired: boolean) => {
+    if (status === "completed") return "Quest Completed";
+    if (status === "abandoned") return "Journey Abandoned";
+    if (status === "rejected") return "Quest Rejected";
+    if (status === "cancelled") return "Invitation Withdrawn";
+    if (status === "archived") return "Archived";
+    if (expired) return "Expired";
+    return status;
   };
 
-  if (loading) return <div className="app-container min-h-screen bg-[#0d0008]"><LoadingSpinner /></div>;
+  if (loading) return <QuestHistorySkeleton />;
 
   return (
     <div className="app-container min-h-screen bg-[#0d0008] px-6 pt-8 pb-32 page-enter">
@@ -240,37 +252,42 @@ const Quests = () => {
           )
         )}
 
-        {tab === "history" && (
+        {tab === "completed" && (
           completedQuests.length === 0 ? (
-            <div className="text-center py-24 opacity-40">
-              <p className="text-sm font-display italic">No echoes of the past.</p>
-              <p className="text-[10px] uppercase tracking-widest mt-2">Complete a quest to see it here</p>
+            <div className="flex flex-col items-center justify-center py-32 opacity-40 animate-fade-in">
+              <Ghost size={48} className="mb-4 text-white/20" strokeWidth={1} />
+              <p className="text-xl font-display italic text-white/60">No echoes of the past.</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] mt-3 text-white/30">Complete a quest to see it here</p>
             </div>
           ) : (
             <div className="space-y-4">
               {completedQuests.map(q => (
-                <div key={q.id} className="card-glass !bg-white/[0.02] !border-white/5 !p-6 shadow-2xl animate-slide-up">
-                  <div className="flex items-center justify-between mb-6">
+                <div key={q.id} className="card-glass !bg-white/[0.015] !border-white/[0.03] !p-6 shadow-none animate-slide-up opacity-60 hover:opacity-100 transition-opacity duration-500">
+                  <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-4">
-                      <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-12 h-12 border border-white/10" />
+                      <Avatar src={q.partnerAvatarUrl} name={q.partnerName} className="w-10 h-10 border border-white/5 grayscale" />
                       <div>
-                        <p className="font-display italic text-white text-lg">{q.partnerName}</p>
-                        <span className="flex items-center gap-2 text-[10px] text-white/40 font-bold uppercase tracking-widest mt-1">
-                          {q.type === "music" ? <Music size={12} /> : <Gamepad2 size={12} />} {q.type === "music" ? "Music Share" : "Mini Game"}
+                        <p className="font-display italic text-white/80 text-lg">{q.partnerName}</p>
+                        <span className="flex items-center gap-1.5 text-[9px] text-white/30 font-bold uppercase tracking-widest mt-0.5">
+                          {q.type === "music" ? <Music size={10} /> : <Gamepad2 size={10} />} {q.type === "music" ? "Music Share" : "Mini Game"}
                         </span>
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="inline-block px-2 py-1 rounded-md bg-green-500/10 text-green-500 text-[8px] font-black uppercase tracking-widest mb-1">Harmony</span>
-                      <p className="text-[9px] text-white/20 font-bold uppercase tracking-tighter">{formatDate(q.createdAt)}</p>
+                      <span className={`inline-block px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-widest mb-1 ${q.status === 'completed' ? 'bg-green-500/10 text-green-500/70' : 'bg-white/5 text-white/30'}`}>
+                        {getOutcomeText(q.status, q.expired)}
+                      </span>
+                      <p className="text-[9px] text-white/20 font-bold uppercase tracking-tighter block">{formatRelativeTime(q.createdAt)}</p>
                     </div>
                   </div>
-                  <button 
-                    onClick={() => q.chatId && navigate(`/chat/room/${q.chatId}`)} 
-                    className="w-full py-4 rounded-xl bg-white/5 border border-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:text-white hover:bg-white/10 transition-all flex items-center justify-center gap-3 group"
-                  >
-                    Enter Chat Sanctuary <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                  </button>
+                  {q.chatId && q.status === "completed" && (
+                    <button 
+                      onClick={() => navigate(`/chat/room/${q.chatId}`)} 
+                      className="w-full py-3.5 rounded-xl bg-white/[0.02] border border-white/5 text-[9px] font-bold uppercase tracking-widest text-white/40 hover:text-white hover:bg-white/10 transition-all flex items-center justify-center gap-3 group mt-2"
+                    >
+                      Enter Chat Sanctuary <ChevronRight size={12} className="group-hover:translate-x-1 transition-transform opacity-50" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
