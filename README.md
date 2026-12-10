@@ -1,55 +1,64 @@
-# 🧡 Datify — A Comfort-First Flirtainment Platform
+# Datify: Quest Connect
 
 > **Transforming the "Swipe" into a Story.**  
-> Datify is a next-generation dating ecosystem designed to guide users through a structured emotional journey: **Comfort → Chemistry → Confidence.**
+> A quest-driven dating app built on the **Dark Glamour** aesthetic, where users unlock chats by completing shared experiences instead of endless swiping.
 
 ---
 
-## 🚀 The Vision
-Datify moves away from the transactional nature of modern dating apps. Instead of instant chatting with strangers, users gradually unlock interaction through vibe-matching, shared mini-games, and trust-based progression.
-
 ## ✨ Key Features
-*   **Vibe Matching Engine**: A rule-based compatibility algorithm that clusters users based on emotional heuristics and questionnaire inputs rather than just surface-level interests.[cite: 1]
-*   **Progressive Unlock**: Chat remains locked until both users complete a "Comfort Quest."[cite: 1]
-*   **Comfort Quests**:
-    *   **Music Match**: Share and listen to mood-defining tracks via integrated YouTube search links.[cite: 1]
-    *   **Would You Rather**: A 5-round real-time synchronized mini-game to test personality alignment.[cite: 1]
-*   **Smart Daily Feed**: Delivers the top 5 most compatible matches every 24 hours to prevent "choice paralysis."[cite: 1]
-*   **Mobile-First Native Feel**: A high-performance UI featuring `100dvh` layout, safe-area-inset protection, and auto-expanding chat interfaces.[cite: 1]
 
-## 🛠️ Technical Stack
-*   **Frontend**: React + Vite (Optimized for speed and component-based modularity).[cite: 1]
-*   **Backend**: Firebase Ecosystem.[cite: 1]
-    *   **Authentication**: Firebase Auth (Email/Password).[cite: 1]
-    *   **Database**: Cloud Firestore (User profiles, Match data).[cite: 1]
-    *   **Real-time Sync**: Firebase Realtime DB & `onSnapshot` listeners (Multiplayer game states and instant messaging).[cite: 1]
-*   **Styling**: Tailwind CSS + Custom Dark Theme Design System (#1A1A2E / Coral #E8826A).[cite: 1]
-*   **Deployment**: Vercel (with custom rewrites for React Router support).[cite: 1]
+- **Dark Glamour Design System**: Deep burgundy (`#0d0008`) palette, glassmorphism, Playfair Display typography, and smooth Framer Motion animations.
+- **3-Step Onboarding (The Initiation)**: Personal details & avatar setup → 5-question psychometric Vibe Quiz → cinematic Vibe Type revelation.
+- **Daily Matches (The Sanctuary)**: Curated feed of the top 5 most compatible matches each day, scored by vibe compatibility and shared interests.
+- **Quest-Gated Connections**: Chats unlock only after both users complete a shared **Music Quest** or **Mini Game** in the real-time Quest Room.
+- **Chat Sanctuary**: High-contrast messaging with integrated **Replay** capabilities to launch new quests directly from within a chat.
+- **Account Management**: Settings dashboard for notification preferences, profile privacy, logout, and account recovery/deletion.
 
-## 🔧 Installation & Setup
-1. **Clone the repo**:
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend**: React 18, TypeScript, Vite
+- **Styling & UI**: Tailwind CSS, Framer Motion, Radix UI / shadcn/ui, Lucide React, Sonner
+- **Backend**: Firebase (Authentication & Cloud Firestore)
+- **Testing**: Vitest & Testing Library
+- **Deployment**: Vercel
+
+---
+
+## 🚀 Getting Started
+
+1. **Clone the repository**
    ```bash
-   git clone [https://github.com/PratikParihar24/datify-quest-connect.git](https://github.com/PratikParihar24/datify-quest-connect.git)
+   git clone https://github.com/PratikParihar24/datify-quest-connect.git
+   cd datify-quest-connect
+   ```
 
-   Install dependencies:
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-Bash
-npm install
-Configure Firebase:
-Create a .env file with your Firebase credentials (apiKey, authDomain, projectId, etc.).
+3. **Configure environment variables**  
+   Create a `.env` file in the project root with your Firebase configuration (`apiKey`, `authDomain`, `projectId`, etc.).
 
-Run development server:
+4. **Run the development server**
+   ```bash
+   npm run dev
+   ```
 
-Bash
-npm run dev
-📜 Development Philosophy
-Built under the "Building in Public" philosophy. Datify focuses on rapid iteration, vertical feature slicing, and solving the "Real-Time Sync" challenge in modern web apps.[cite: 1]
+---
 
-Developed by Pratik Parihar
+## 📂 Project Structure
 
-Building the future of digital connection, one quest at a time.
+- `src/contexts/AuthContext.tsx` — Firebase Auth & Firestore `userProfile` sync, gating access via `setupComplete` and `vibeComplete`.
+- `src/lib/firebase.ts` — Firebase Auth and Firestore initialization.
+- `src/pages/Setup.tsx`, `VibeTest.tsx`, `VibeResult.tsx` — 3-step onboarding flow.
+- `src/pages/Home.tsx` & `ProfileDetail.tsx` — Daily Sanctuary feed and quest initiation.
+- `src/pages/Quests.tsx` & `QuestRoom.tsx` — Pending/active quests and multiplayer Music & Mini Game rounds.
+- `src/pages/ChatInbox.tsx` & `ChatRoom.tsx` — Quest-gated messaging and quest replay.
+- `src/pages/Settings.tsx` & `RecoverAccount.tsx` — Account preferences and recovery.
 
-[cite: 1]
+---
 
-
-Everything is wrapped in that one block as requested. You're now officially ready t
+Developed by **Pratik Parihar**
